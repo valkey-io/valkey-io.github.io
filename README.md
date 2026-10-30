@@ -44,6 +44,8 @@ CI also checks that the searches in `build/search-ranking.toml` show their expec
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ./build/check-search-ranking.py build/search-ranking.toml public
 ```
 
+Search also shows results from the other Valkey sites listed in `static/cross-site-search.json`.
+
 ### Checking catalog entries
 
 The clients and integrations entries in `_data/libraries/` are checked by `build/validate-libraries.py`, against the rules in `_data/libraries/schema.json` and the SPDX license list.

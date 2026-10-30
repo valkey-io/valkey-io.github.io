@@ -2,7 +2,8 @@
     a <pagefind-results>.
 
     It's Pagefind's built-in result template (https://pagefind.app/docs/components/results/), plus
-    each result's breadcrumb, so the user can see where the page is in the site. It uses Pagefind's
+    each result's breadcrumb, so the user can see where the page is in the site, and the Valkey site
+    it's from (set by templates/default.html on each site). It uses Pagefind's
     {{ }} syntax, so it's in a raw block to keep Zola from rendering it. #}
 <script type="text/pagefind-template">
 {%- raw %}
@@ -14,6 +15,7 @@
                     <a class="pf-result-link" href="{{ meta.url | default(url) | safeUrl }}">{{ meta.title }}</a>
                 </p>
                 {{#if excerpt}}<p class="pf-result-excerpt">{{+ excerpt +}}</p>{{/if}}
+                {{#if meta.site}}<p class="search-result-site">Site: {{ meta.site }}</p>{{/if}}
             </div>
         </div>
         {{#if sub_results}}
