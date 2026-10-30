@@ -137,6 +137,8 @@
       <span hidden data-pagefind-filter="exact_title:{{ search_title | lower }}"></span>
       {%- if breadcrumb %}<span hidden data-pagefind-filter="breadcrumb:{{ breadcrumb }}"></span>{% endif %}
       {%- if search_keywords %}<span hidden data-pagefind-meta="keywords:{{ search_keywords | join(sep=", ") }}"></span>{% endif %}
+      {#- Names this site so the other Valkey sites can label its results. #}
+      <span hidden data-pagefind-filter="site:valkey.io" data-pagefind-meta="site:valkey.io"></span>
       {% block content %}{% endblock %}
   </div>
   <div class="footer">
