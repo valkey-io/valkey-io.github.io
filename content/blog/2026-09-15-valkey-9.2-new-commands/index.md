@@ -1,11 +1,12 @@
 +++
 title = "Valkey 9.2: Fewer Reasons to Reach for Lua"
-date = 2026-09-20
-draft = true
+date = 2026-11-30
 description = "How several of Valkey 9.2's new commands and options let application developers replace patterns that used to need WATCH, manual bookkeeping, or a Lua script, with real, practical examples."
 authors = ["dragosandriciuc"]
 [taxonomies]
 blog_type = ["Technical Deep Dive"]
+[extra]
+featured_image = "/assets/media/featured/random-03.webp"
 +++
 
 A lot of application logic built on top of Valkey ends up in one of two places: either scattered across multiple round trips in your client code, or pushed into a Lua script so the server can do it atomically in one call.
@@ -13,7 +14,7 @@ Both work, but they have different costs: extra round trips add latency and race
 
 Several of Valkey 9.2's changes exist specifically to shrink that second category: giving plain commands the conditional logic that used to mean either extra round trips or a script.
 
-If you want the background on how Lua scripting works in Valkey before diving in, the [Introduction to Eval Scripts](https://valkey.io/topics/eval-intro/) documentation page is a good starting point.
+If you want the background on how Lua scripting works in Valkey before diving in, the [Scripting with Lua](https://valkey.io/topics/eval-intro/) documentation page is a good starting point.
 
 Let's look at where 9.2 actually changes things.
 
@@ -21,7 +22,7 @@ Let's look at where 9.2 actually changes things.
 
 Sometimes your application wants to update a value only if it hasn't already been set to something specific, to replace a stale default or placeholder, for example, without touching it if another process has already moved it on.
 
-Before 9.2, doing this safely meant a `GET` first, checking the value in your application code, then conditionally issuing a `SET` which is an extra round trip, and a race window between the `GET` and the `SET` where another client could write in between.
+Before 9.2, doing this safely meant a [`GET`](https://valkey.io/commands/get/) command first, checking the value in your application code, then conditionally issuing a `SET` which is an extra round trip, and a race window between the `GET` and the `SET` where another client could write in between.
 A Lua script can close that race window in one round trip. However, it's still a script you have to write for a pattern that comes up constantly.
 
 With Valkey 9.2, the `IFNE` option lets `SET` do that check itself.
@@ -432,7 +433,7 @@ OK
 # this just landed in db1, not db0
 ```
 
-Every subsequent command on that connection goes to the wrong database until you notice and switch back, which is a hard to track down.
+Every subsequent command on that connection goes to the wrong database until you notice and switch back, which is hard to track down.
 
 A Lua script avoids that, because Valkey restores the connection's selected database when the script exits:
 
