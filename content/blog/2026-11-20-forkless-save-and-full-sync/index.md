@@ -112,6 +112,8 @@ Even in this case, though, waits were rare: the large spikes don't reach p99, so
 
 ## How to Use Forkless Save and Full Sync
 
+Only the node running the save or full sync needs configuring; replicas don't need any forkless configuration of their own.
+
 ### Enabling Forkless Operations
 
 Forkless operations are off by default.
@@ -127,8 +129,6 @@ forkless-policy prefer-forkless
   Enabling it adds 4 bytes to each key.
 - `forkless-policy` can be changed at runtime with `CONFIG SET`.
   Its default, `require-fork`, keeps using `fork()`.
-
-Replicas don't need any forkless configuration of their own.
 
 Even with these settings, Valkey can still fall back to `fork()` in some situations, as described in [When Valkey Falls Back to fork()](#when-valkey-falls-back-to-fork).
 
