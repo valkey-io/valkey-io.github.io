@@ -419,7 +419,7 @@ Now your application can distinguish:
 Sometimes your application uses separate logical databases to represent different states of the same data, a staging area versus a live one for example, and needs to promote a key from one to the other.
 Before 9.2, `MOVE` could do that, but only if the destination key didn't already exist; if it did, `MOVE` silently did nothing, leaving whatever was already there untouched.
 
-Unfortunately you can't just wrap `DEL` and `MOVE` in a `MULTI`/`EXEC`, because a `SELECT` inside a transaction persists on the connection after `EXEC` finishes:
+You can wrap `DEL` and `MOVE` in a `MULTI`/`EXEC`, but you must also queue a `SELECT` back to the original database. Otherwise, the connection stays on the last database selected inside the transaction:
 
 ```bash
 127.0.0.1:6379> MULTI
@@ -439,11 +439,14 @@ A Lua script avoids that, because Valkey restores the connection's selected data
 
 ```lua
 -- KEYS[1] = the key, ARGV[1] = source db, ARGV[2] = destination db
+server.call('SELECT', ARGV[1])
+if server.call('EXISTS', KEYS[1]) == 0 then
+    return 0
+end
 server.call('SELECT', ARGV[2])
 server.call('DEL', KEYS[1])
 server.call('SELECT', ARGV[1])
-server.call('MOVE', KEYS[1], ARGV[2])
-return 1
+return server.call('MOVE', KEYS[1], ARGV[2])
 ```
 
 ```bash
