@@ -1,6 +1,6 @@
 +++
 title = "Valkey 9.2: Fewer Reasons to Reach for Lua"
-date = 2026-11-30
+date = 2026-12-02
 description = "How several of Valkey 9.2's new commands and options let application developers replace patterns that used to need WATCH, manual bookkeeping, or a Lua script, with real, practical examples."
 authors = ["dragosandriciuc"]
 [taxonomies]
