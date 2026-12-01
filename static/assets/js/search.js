@@ -38,7 +38,43 @@ function setUpInstance(name) {
     const instance = window.PagefindComponents.getInstanceManager().getInstance(name);
     addBreadcrumbsToResults(instance);
     putExactTitleMatchesFirst(instance);
+    trackSearches(instance, name === 'page' ? 'page' : 'modal');
     return instance;
+}
+
+// Pushes each search to Google Tag Manager's data layer as a "search" event: the query
+// (search_term), how many results match it (search_results, 0 for a miss), and where it was
+// searched (search_location, "modal" or "page"). Pagefind's results come after <pagefind-input>'s
+// debounce, so this counts searches once typing pauses rather than every key, and the same query
+// isn't counted twice in a row.
+//
+// Pagefind matches loosely, so even a made-up word returns a few results, scoring about 0.001.
+// Only results scoring at least MIN_MATCH_SCORE count as matches. Real searches, typos included,
+// score 2 or more, so a search whose results all score below it is a miss.
+//
+// The site loads Google Analytics through the Linux Foundation's Tag Manager container, so the
+// event only reaches Analytics through a Custom Event trigger for "search" and a GA4 event tag set
+// up there. Analytics runs only if the visitor's consent allows it, through the site's consent
+// manager. Queries that look like an email address aren't sent, since search boxes sometimes get
+// personal details pasted into them.
+const MIN_MATCH_SCORE = 0.1;
+const MAX_TRACKED_SEARCH_LENGTH = 100;
+const EMAIL_PATTERN = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+
+function trackSearches(instance, location) {
+    let lastTrackedTerm = null;
+    instance.on('results', function(searchResult) {
+        const term = (instance.searchTerm || '').trim();
+        if (!term || term === lastTrackedTerm || EMAIL_PATTERN.test(term)) return;
+        lastTrackedTerm = term;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+            event: 'search',
+            search_term: term.slice(0, MAX_TRACKED_SEARCH_LENGTH),
+            search_results: searchResult.results.filter(function(result) { return result.score >= MIN_MATCH_SCORE; }).length,
+            search_location: location,
+        });
+    });
 }
 
 // The search page, templates/search.html. /search/?q=<query> searches for <query>, and q follows
