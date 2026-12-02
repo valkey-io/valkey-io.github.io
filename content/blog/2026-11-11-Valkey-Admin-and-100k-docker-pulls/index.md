@@ -1,6 +1,6 @@
 +++
 title = "What's new in Valkey Admin 1.2 and 1.3: utilization, hot slots and 30 days of history"
-date = 2026-11-11
+date = 2026-12-04
 description = "Valkey Admin 1.2 adds utilization to the cluster topology. 1.3 adds a Hot Slots view, up to 30 days of CPU and memory history, and stronger isolation for shared deployments."
 authors = ["marbor", "bblan0803"]
 
