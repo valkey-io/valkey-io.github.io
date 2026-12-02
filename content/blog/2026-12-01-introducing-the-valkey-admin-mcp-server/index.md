@@ -99,10 +99,11 @@ The assistant never sends a host or a password: it can reach only the deployment
 Valkey's ACL is the real access control, so connect as a dedicated user that can read and cannot write:
 
 ```
-ACL SETUSER mcp_readonly on >password ~* +@read +@connection -@dangerous +info +memory|stats +cluster|slots +cluster|slot-stats +commandlog|get +command|info
+ACL SETUSER mcp_readonly reset on >password ~* +@read +@connection -@dangerous +info +memory|stats +cluster|slots +cluster|slot-stats +commandlog|get +command|info
 ```
 
-The rule grants `@read` and `@connection`, removes `@dangerous`, and adds back only the commands that the tools and the metrics collector use.
+The rule starts with `reset`, so a user that already exists loses its earlier grants and passwords.
+It then grants `@read` and `@connection`, removes `@dangerous`, and adds back only the commands that the tools and the metrics collector use.
 Create the user on every node, since a cluster does not replicate ACL users.
 
 Tool results, key names included, go to your AI assistant and its model provider.
