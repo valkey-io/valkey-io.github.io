@@ -41,9 +41,11 @@
         return [
             ['Install the tools to fetch the key:',
                 'sudo apt-get update\nsudo apt-get install -y curl gpg'],
+            // --yes: the keyring is already there when the steps run again,
+            // or for another release line, and gpg won't overwrite it unasked.
             ['Import the GPG key:',
                 'curl -fsSL ' + key + ' \\\n' +
-                '  | sudo gpg --dearmor -o /usr/share/keyrings/valkey-archive-keyring.gpg'],
+                '  | sudo gpg --dearmor --yes -o /usr/share/keyrings/valkey-archive-keyring.gpg'],
             ['Add the repository:',
                 'ARCH=$(dpkg --print-architecture)\n' +
                 'echo "deb [signed-by=/usr/share/keyrings/valkey-archive-keyring.gpg] ' +
