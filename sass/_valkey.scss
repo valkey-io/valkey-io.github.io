@@ -2035,6 +2035,33 @@ html.banner-hidden .banner {
   height: 1.6rem;
 }
 
+// The Packages section of a release page (release_info in
+// templates/macros/release.html, filled by linux-packages.js).
+.linux-packages {
+  label {
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  select {
+    max-width: 100%;
+    margin-bottom: 1.6rem;
+    font-size: 1.4rem;
+  }
+
+  .copy-code {
+    margin-bottom: 1.2rem;
+  }
+}
+
+.linux-packages-list {
+  padding-left: 2rem;
+
+  p {
+    margin: 0 0 0.6rem;
+  }
+}
+
 // "#" after each docs heading (heading_links in templates/macros/docs.html).
 // Shown while the heading is hovered or the link has focus, and always on
 // touch screens, which can't hover.

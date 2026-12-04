@@ -40,6 +40,60 @@
     </div>
     <hr />
 {% endfor %}
+{% if release.linux_packages %}
+{#- The RPM and DEB repositories. There is one repository per release line,
+    and it keeps every release of the line, so a release page lists the
+    distributions whose repository holds that release. The commands install
+    the newest release in the repository. -#}
+{% set lp = release.linux_packages %}
+{% set line = (release.tag | split(pat="."))[:2] | join(sep=".") %}
+<div class="linux-packages" data-repo="{{ lp.repo }}" data-gpg-key="{{ lp.gpg_key }}" data-line="{{ line }}">
+    <h4>Packages</h4>
+    <p>Install Valkey on your Linux distribution using official RPM and DEB packages.</p>
+    <label for="linux-packages-os-{{ release.tag | slugify }}">Operating system</label>
+    <select id="linux-packages-os-{{ release.tag | slugify }}" class="linux-packages-os">
+        <option value="">-- Choose your OS --</option>
+        {%- for group in [["rpm", "RHEL, Fedora and compatible (dnf)"], ["suse", "openSUSE (zypper)"], ["deb", "Debian and Ubuntu (apt)"]] %}
+        {%- set members = [d for d in lp.distros if d.type == group[0]] %}
+        {%- if members %}
+        <optgroup label="{{ group[1] }}">
+            {%- for distro in members %}
+            <option value="{{ distro.id }}" data-type="{{ distro.type }}">{{ distro.name }}</option>
+            {%- endfor %}
+        </optgroup>
+        {%- endif %}
+        {%- endfor %}
+    </select>
+    <div class="linux-packages-steps" hidden>
+        <p>These commands add the Valkey {{ line }} repository and install the newest
+        {{ line }} release in it. The repository holds {{ release.tag }} and the
+        {{ line }} releases after it.</p>
+        <ol class="linux-packages-list"></ol>
+    </div>
+    <noscript>
+        <p>The repositories are at <a href="{{ lp.repo }}/">{{ lp.repo }}/</a>,
+        signed with <a href="{{ lp.gpg_key }}">this GPG key</a>.</p>
+    </noscript>
+    {#- One copy-to-clipboard block, cloned for each step. -#}
+    <template class="linux-packages-block">
+        <div class="copy-code">
+            <pre><code></code></pre>
+            <button type="button" class="copy-code-button" aria-label="Copy command to clipboard" title="Copy">
+                <svg class="copy-code-icon copy-code-icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <svg class="copy-code-icon copy-code-icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+            </button>
+            <span class="copy-code-status sr-only" role="status"></span>
+        </div>
+    </template>
+</div>
+<script src="/assets/js/linux-packages.js" defer></script>
+<hr />
+{% endif %}
 {% if release.packages %}
 <h4>Package Managers</h4>
     {% for package_manager in release.packages %}
