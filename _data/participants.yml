@@ -270,3 +270,12 @@
     FalkorDB is an open source module that adds property graph storage and openCypher queries to Valkey. It uses sparse adjacency matrices and linear algebra for fast graph traversal. The module can be loaded on compatible Valkey deployments.
 
     [Docker quick start](https://github.com/FalkorDB/FalkorDB#get-started) · [Valkey migration guide](https://github.com/FalkorDB/FalkorDB/blob/main/docs/valkey-migration.md)
+- name: Oreon IT
+  link: https://www.oreonit.com/valkey-migration-and-support/
+  image:
+    path: /img/oreon-it.svg
+    alt: Oreon IT logo
+  company: >
+    [Oreon IT](https://www.oreonit.com/) is a London cloud and DevOps consultancy working with small and medium companies on AWS, Google Cloud and Kubernetes.
+  offering: >
+    [Oreon IT](https://www.oreonit.com/valkey-migration-and-support/) migrates self-managed Redis and ElastiCache for Redis OSS to Valkey, and runs Valkey on AWS, Google Cloud and Kubernetes for its customers.
