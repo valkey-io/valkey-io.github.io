@@ -1,19 +1,21 @@
 +++
 title = "Introducing the Valkey Admin MCP Server: Big Keys and Hot Keys for Your AI Assistant"
-description = "Valkey Admin 1.4 adds a read-only MCP server, so AI assistants such as Claude Code and Cursor can read server info, big keys and hot keys from your Valkey deployments instead of waiting for you to paste them in."
-date = 2026-12-01
+description = "Valkey Admin 1.4 adds a read-only MCP server, so AI assistants such as Claude Code, Cursor, Codex and Kiro can get server info, big keys and hot keys from Valkey Admin in one tool call each, without running the commands themselves."
+date = 2026-12-07
 authors = ["bblan0803", "nassery318"]
 
 [taxonomies]
-blog_type = ["Technical Deep Dive"]
+blog_type = ["Announcements"]
 
 [extra]
 featured = false
 +++
 
-An AI assistant can read your application code, but it cannot see your Valkey cluster.
-So when one shard runs out of memory, you copy `INFO` output and a list of large keys into the chat by hand, and the assistant reasons about whatever you remembered to paste.
-Valkey Admin 1.4 adds a read-only [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server, so an assistant that supports MCP, such as Claude Code or Cursor, can ask Valkey Admin for server info, big keys and hot keys itself.
+When one shard of your Valkey cluster runs out of memory and you ask an AI assistant why, the assistant can start by running commands, through `valkey-cli` or through an MCP server that runs commands for it.
+On a single node a few commands are enough, but across a cluster it has to connect to every primary, run `SCAN` and `MEMORY USAGE` on each one and merge the results before it can tell you which keys are the largest.
+Valkey Admin already does that work for its UI, so Valkey Admin 1.4 introduces a read-only [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that hands the result to the assistant.
+An assistant that supports MCP, such as Claude Code, Cursor, Codex or Kiro, asks for server info, big keys or hot keys in one tool call and gets back what you see in the Valkey Admin UI.
+The MCP server takes no commands from the assistant, and it complements `valkey-cli` and MCP servers that run commands without replacing them.
 
 In this post, we'll walk through what the assistant can ask, how a request reaches Valkey, how to turn the MCP server on, and how it stays read-only.
 
@@ -21,8 +23,7 @@ In this post, we'll walk through what the assistant can ask, how a request reach
 
 The MCP server gives the assistant three tools, and each one returns a view that Valkey Admin already shows in its UI.
 
-**Server info.** `get_server_info` returns the `INFO` and memory data behind the dashboard.
-On a cluster it covers only the node that Valkey Admin connected to.
+**Server info.** `get_server_info` returns the `INFO` and memory data behind the dashboard, and on a cluster it covers only the node that Valkey Admin connected to.
 
 **Big keys.** `get_big_keys` returns the largest keys by memory, each with its type, its size in bytes, its TTL and the node it lives on.
 It samples up to 10,000 keys on every primary by default (`scanLimit`) and returns the 20 largest of that sample (`topN`), so a cluster with three primaries scans up to about 30,000 keys in one call.
@@ -33,7 +34,7 @@ The scan adds load to every primary it touches, and a call fails when Valkey Adm
 
 **Hot keys.** `get_hot_keys` returns the most frequently accessed keys across a cluster.
 Valkey Admin finds the hottest slots by CPU time from `CLUSTER SLOT-STATS`, then ranks the keys in those slots by their LFU access frequency, so the tool needs cluster mode, `cluster-slot-stats-enabled yes` and an LFU `maxmemory-policy` such as `allkeys-lfu`.
-Changing the eviction policy also changes which keys Valkey evicts when memory is full.
+If you switch to an LFU policy for this, it also changes which keys Valkey evicts when memory is full.
 The frequency it reports is the LFU counter, a value from 0 to 255 on a logarithmic scale that decays over time, so use it to rank keys and not to count requests.
 [Introducing Valkey Admin 1.0](/blog/introducing-valkey-admin-1-0-visual-cluster-management-for-valkey/#finding-hot-keys-without-slowing-down-your-cluster) explains how hot key detection works.
 
@@ -41,25 +42,17 @@ The frequency it reports is the LFU counter, a value from 0 to 255 on a logarith
 
 With the three tools connected, you can ask which keys use the most memory in a deployment and whether they have a TTL, and the assistant can answer from live data next to the code that writes those keys.
 
-## Where it fits
-
-MCP servers that run Valkey commands for an assistant already exist, for example the [Valkey MCP server from AWS Labs](https://github.com/awslabs/mcp/tree/main/src/valkey-mcp-server), and they suit an assistant that needs to read and write data.
-The Valkey Admin MCP server takes no commands at all.
-It hands the assistant the analysis that Valkey Admin already does across a cluster, and it complements those servers and `valkey-cli` without replacing them.
-
 ## How a request reaches Valkey
 
 ```
 AI assistant --HTTP--> MCP server --WebSocket--> Valkey Admin server --> Valkey
 ```
 
-The MCP server never connects to Valkey.
-It talks to the Valkey Admin server over the same WebSocket API the browser uses, like one more browser tab, and the Valkey Admin server does the Valkey work.
+The MCP server never connects to Valkey and instead talks to the Valkey Admin server over the same WebSocket API the browser uses, like one more browser tab, and the Valkey Admin server does the Valkey work.
 Each tool call opens its own WebSocket, asks Valkey Admin to connect the way the connection form does, sends one read request and closes.
 
 The MCP server connects as its own Valkey user, and Valkey Admin runs one metrics collector per primary for each Valkey user.
-The collectors for the MCP user start with a tool call and stop about 10 seconds after it.
-Plan for about 150 MB of RAM per primary while a call runs, on top of what the UI already uses for the same deployment.
+The collectors for the MCP user start with a tool call and stop about 10 seconds after it, so plan for about 150 MB of RAM per primary while a call runs, on top of what the UI already uses for the same deployment.
 
 ## Turning it on
 
@@ -95,7 +88,7 @@ The [MCP page in the Valkey Admin docs](https://valkey-admin.valkey.io/features/
 
 The tools take no raw commands, and after it connects, the MCP server sends only three kinds of request to Valkey Admin, one per tool.
 Every request from the assistant must carry the token, and the MCP server refuses requests with a non-local `Origin`.
-The assistant never sends a host or a password: it can reach only the deployments you listed, with the credentials you configured.
+The assistant never sends a host or a password, and it can reach only the deployments you listed, with the credentials you configured.
 Valkey's ACL is the real access control, so connect as a dedicated user that can read and cannot write:
 
 ```
@@ -111,7 +104,7 @@ Valkey Admin itself has no authentication, so keep port `8080` published on loop
 
 ## Join the community
 
-Valkey Admin gives Valkey users a single place to monitor, inspect, and troubleshoot Valkey clusters, and 1.4 opens three of its views to the AI assistant you already work with.
+Valkey Admin gives Valkey users a single place to monitor, inspect, and troubleshoot Valkey clusters, and 1.4 lets an AI assistant read three of its views.
 We invite you to try it out, and to tell us in a [GitHub issue](https://github.com/valkey-io/valkey-admin/issues) which view you want your assistant to read next.
 The [release notes](https://github.com/valkey-io/valkey-admin/releases) have everything else in 1.4.0.
 
