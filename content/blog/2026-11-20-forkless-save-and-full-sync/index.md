@@ -102,6 +102,16 @@ The fork-based sync, on the other hand, started with a pause while `fork()` ran,
 
 ![Graph of p99 latency during a full sync, showing the fork pause at the start of the fork-based sync](fork-freeze-p99.png)
 
+The numbers behind both graphs above:
+
+| 6GB dataset, 50M keys | fork | forkless |
+|---|---|---|
+| Peak memory | 12.4 GB | 6.3 GB |
+| Peak copy-on-write memory | 5.9 GB | 0 |
+| Median p99 write latency while the dataset was sent | 2.7 ms | 4.2 ms |
+| p99 write latency at sync start, during the `fork()` pause | 65 ms | 3.6 ms |
+| Time to complete the sync | 120 s | 147 s |
+
 ### Writes to Large Keys
 
 As described in [What This Means for Clients](#what-this-means-for-clients), writes to large keys are the most likely to wait.
@@ -110,6 +120,19 @@ In this test, writes that landed on a list while it was being written out waited
 Even in this case, though, waits were rare: the large spikes don't reach p99, so fewer than 1% of writes saw a long wait.
 
 ![Graph of p99 and p100 write latency during a full sync of large lists, comparing fork-based and forkless sync](forkless-large-keys-latency.png)
+
+The numbers behind the graph above:
+
+| p99 write latency | fork | forkless |
+|---|---|---|
+| Median during the sync | 4.4 ms | 4.6 ms |
+| Highest | 30 ms (`fork()` pause) | 11 ms |
+
+| p100 write latency | fork | forkless |
+|---|---|---|
+| At sync start | 34 ms (`fork()` pause) | 74 ms |
+| First 3.5 s after that | 5–9 ms | 20–73 ms in most intervals |
+| Rest of the sync | 5–6 ms | 5–6 ms |
 
 ## How to Use Forkless Save and Full Sync
 
