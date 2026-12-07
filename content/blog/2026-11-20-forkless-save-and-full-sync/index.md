@@ -128,7 +128,6 @@ forkless-policy prefer-forkless
 - `forkless-policy` can be changed at runtime with `CONFIG SET`.
   Its default, `require-fork`, keeps using `fork()`.
 
-Even with these settings, Valkey can still fall back to `fork()` in some situations, as described in [When Valkey Falls Back to fork()](#when-valkey-falls-back-to-fork).
 
 ### When Valkey Falls Back to fork()
 
