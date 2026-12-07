@@ -12,7 +12,8 @@ featured_image = "/assets/media/featured/random-03.webp"
 
 Valkey spends most of its life in steady state: answering reads and writes as fast as it can.
 But every so often it has to do something heavier and more unusual, such as take a full snapshot of the dataset or hand a complete copy to a new replica.
-Because these run alongside live traffic, doing them cheaply — without using too much extra memory, adding latency, or interrupting the clients the server is still serving — is an engineering challenge, as well as an operational one for server administrators, who need to weigh a range of considerations when deciding how these operations run.
+Because these run alongside live traffic, doing them cheaply — without using too much extra memory, adding latency, or interrupting the clients — is an engineering challenge.
+It is also an operational challenge for server administrators, who need to weigh a range of considerations when deciding how these operations run.
 
 Starting in Valkey 9.2, Valkey introduces forkless save and full sync, giving administrators another approach — and more control over the tradeoffs.
 
