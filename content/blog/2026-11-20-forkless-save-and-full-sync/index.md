@@ -113,9 +113,6 @@ Even in this case, though, waits were rare: the large spikes don't reach p99, so
 
 ## How to Use Forkless Save and Full Sync
 
-Only the node running the save or full sync needs configuring; replicas don't need any forkless configuration of their own.
-
-### Enabling Forkless Operations
 
 Forkless operations are off by default.
 Enabling them takes two settings:
