@@ -1,16 +1,16 @@
 +++
 title = "Managing TLS certificates in Valkey 9.1 and 9.2"
-date = 2026-11-30
+date = 2026-12-14
 description = "A renewed certificate on disk doesn't help if the server never loads it. Valkey 9.1 and 9.2 can reload certificates automatically, report their expiry, authenticate clients by SAN URI, and serve a second certificate."
 authors = ["dragosandriciuc","pkhartsk"]
 [taxonomies]
 blog_type = ["How-to"]
-
+ 
 [extra]
 featured = false
 featured_image = "/assets/media/featured/random-02.webp"
 +++
-
+ 
 Imagine you're hired as a new operator and your first task is to run a Valkey deployment that already uses TLS.
 On your first day, the clients start getting TLS handshake failures because the server certificate expired overnight.
 The renewed certificate is already on disk, but Valkey is still serving the old one, and nobody was tracking the expiry date.
@@ -19,7 +19,8 @@ Before Valkey 9.1, you had to fix this by hand by running the `CONFIG SET tls-ce
 With Valkey 9.1 and 9.2, four TLS improvements are brought in: automatic certificate reload, certificate expiry reporting, client authentication by certificate URI, and the ability to add a second server certificate.
 This post shows how you can use each one of these options.
 If you haven't set up TLS yet, start by reading the [TLS documentation](https://valkey.io/topics/tls/).
-The following examples used ran on Valkey 9.2.0-rc2 built with OpenSSL 3.5.4.
+The following examples ran on Valkey 9.2.1 built with OpenSSL 3.5.4.
+
 The certificates are test files generated with `openssl`: a certificate authority (`ca.crt`), an RSA server certificate that expires in one day (`server.crt`), a renewed version of it that is valid for 90 days (`server-renewed.crt`), a client certificate (`client.crt`), and an ML-DSA-65 server certificate (`server-mldsa.crt`).
 The renewed certificate reuses `server.key`, and the other certificates have their own `ca.key`, `client.key` and `server-mldsa.key`.
 
@@ -38,46 +39,48 @@ To see it in action, start a server that checks every 5 seconds:
 
 1. Create a `valkey.conf` file:
 
-    ```text
-    port 0
-    tls-port 6379
-    tls-cert-file server.crt
-    tls-key-file server.key
-    tls-ca-cert-file ca.crt
-    tls-auth-clients optional
-    tls-auto-reload-interval 5
-    logfile valkey.log
-    daemonize yes
-    ```
+```text
+port 0
+tls-port 6379
+tls-cert-file server.crt
+tls-key-file server.key
+tls-ca-cert-file ca.crt
+tls-auth-clients optional
+tls-auto-reload-interval 5
+logfile valkey.log
+daemonize yes
+```
 
-    The `tls-auth-clients optional` line lets clients connect without a certificate (the commands in this post rely on it).
+   The `tls-auth-clients optional` line lets clients connect without a certificate (the commands in this post rely on it).
 
 2. Start the server and check the certificate it serves:
 
-    ```bash
-    valkey-server valkey.conf
-    valkey-cli --tls --cacert ca.crt INFO tls | grep tls_server_cert
-    ```
+```bash
+valkey-server valkey.conf
+valkey-cli --tls --cacert ca.crt INFO tls | grep tls_server_cert
+```
 
-    ```text
-    tls_server_cert_serial:04D6326AC9A0E228994D8AEA737EAA61A68B064C
-    tls_server_cert_expires_in_seconds:86398
-    ```
+```text
+tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DD
+tls_server_cert_expires_in_seconds:86398
+```
 
 3. Now replace the certificate file with the renewed one:
 
-    ```bash
-    cp server-renewed.crt server.crt
-    ```
+```bash
+cp server-renewed.crt server.crt
+```
 
-    Now, within the next interval, the server log reports `TLS materials changed, reloading in background`, then `TLS materials reloaded successfully`.
-    If you use `INFO tls` it now reports the serial of the renewed certificate, which differs in the last character:
+   Now, within the next interval, the server log reports `TLS materials changed, reloading in background`, then `TLS materials reloaded successfully`.
+   If you use `INFO tls` it now reports the serial of the renewed certificate, which is different from the old one:
 
-    ```text
-    tls_server_cert_serial:04D6326AC9A0E228994D8AEA737EAA61A68B064D
-    ```
+```text
+tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
+```
 
-Valkey checks the certificate files using their SHA-256 fingerprints, so a certificate file triggers a reload only when its contents change.
+Valkey checks certificate files using SHA-256 fingerprints, so a certificate file triggers a reload only when its contents change.
+For `tls-ca-cert-file`, only the first certificate in the file is fingerprinted.
+As a result, appending a new root certificate to rotate a CA won't trigger a reload until [valkey-io/valkey#4998](https://github.com/valkey-io/valkey/issues/4998) lands.
 Key files on the other hand are checked using their index node (inode) and modification time.
 When Valkey detects a change, it loads the new files on a background thread, and the main thread switches to them only after they're loaded successfully.
 
@@ -86,8 +89,8 @@ If you replace both the certificate and the key, make sure you deploy them at th
 If Valkey checks the files after you replace one of them but before you replace the other, the reload fails with a key mismatch error, and Valkey keeps the current certificate until a later check finds a matching pair.
 
 However, the automatic reload feature helps only if a valid certificate actually is on the machine.
-If the new certificate has already expired, Valkey 9.1 still loads it, and clients then fail certificate verification, so you need to check the validity of your certificates.
-Valkey 9.2 now rejects a new certificate that has already expired, logs it as `Background TLS reload failed`, and keeps serving the current one.
+If the new certificate has already expired, Valkey still loads it, and clients then fail certificate verification, so you need to check the validity of your certificates.
+Valkey 9.2.0 was the exception: it rejected an expired certificate, and 9.2.1 went back to loading it.
 
 ## Checking certificate expiry
 
@@ -102,13 +105,13 @@ valkey-cli --tls --cacert ca.crt INFO tls
 
 ```text
 # TLS
-tls_server_cert_serial:04D6326AC9A0E228994D8AEA737EAA61A68B064D
+tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
 tls_server_cert_expires_in_seconds:7775991
 tls_server_alt_cert_serial:none
 tls_server_alt_cert_expires_in_seconds:0
 tls_client_cert_serial:none
 tls_client_cert_expires_in_seconds:0
-tls_ca_cert_serial:1B755D4384E0F108CC146C9480C8F61323CD5D53
+tls_ca_cert_serial:1D2DD5F68E5634C251CEEF1B61381D4350C01F9E
 tls_ca_cert_expires_in_seconds:31535991
 ```
 
@@ -144,10 +147,10 @@ X509v3 Subject Alternative Name:
 
 1. You can add the URI mode and an ACL user named after the first URI to `valkey.conf`, then restart the server:
 
-    ```text
-    tls-auth-clients-user URI
-    user urn:valkey:user:first on ~orders:* +@read +@write +acl|whoami
-    ```
+```text
+tls-auth-clients-user URI
+user urn:valkey:user:first on ~orders:* +@read +@write +acl|whoami
+```
 
 Now the new user has no password, as `valkey.conf` recommends, so the certificate is the only way to authenticate.
 To apply the same change to a running server, use the `CONFIG SET tls-auth-clients-user URI` and `ACL SETUSER` commands, then use the `CONFIG REWRITE` command to save both to `valkey.conf`.
@@ -155,13 +158,13 @@ If you are using an external ACL file, use the `ACL SAVE` command.
 
 2. After the server is restarted, connect with the client certificate:
 
-    ```bash
-    valkey-cli --tls --cacert ca.crt --cert client.crt --key client.key ACL WHOAMI
-    ```
+```bash
+valkey-cli --tls --cacert ca.crt --cert client.crt --key client.key ACL WHOAMI
+```
 
-    ```text
-    urn:valkey:user:first
-    ```
+```text
+urn:valkey:user:first
+```
 
 Here the user's ACL rules apply as usual: `SET orders:1 pending` returns `OK`, and `SET users:1 x` returns `NOPERM No permissions to access a key`.
 When a certificate carries several URIs, Valkey checks them in the order they appear and uses the first one that matches an enabled user.
@@ -186,12 +189,12 @@ To do this, you must:
 1. Put one certificate in `tls-cert-file` and the other in `tls-alt-cert-file`, in either order.
     This example uses the ML-DSA-65 certificate as the main one and the RSA certificate as the alternate:
 
-    ```text
-    tls-cert-file server-mldsa.crt
-    tls-key-file server-mldsa.key
-    tls-alt-cert-file server.crt
-    tls-alt-key-file server.key
-    ```
+```text
+tls-cert-file server-mldsa.crt
+tls-key-file server-mldsa.key
+tls-alt-cert-file server.crt
+tls-alt-key-file server.key
+```
 
 Where:
 
@@ -203,14 +206,14 @@ The handshake picks the certificate from the signature algorithms both sides sup
 
 2. A client built with OpenSSL 3.5.4 gets the ML-DSA certificate:
 
-    ```bash
-    openssl s_client -connect 127.0.0.1:6379 -CAfile ca.crt </dev/null 2>&1 | grep -E '^subject=|Peer signature type'
-    ```
+```bash
+openssl s_client -connect 127.0.0.1:6379 -CAfile ca.crt </dev/null 2>&1 | grep -E '^subject=|Peer signature type'
+```
 
-    ```text
-    subject=O=Valkey TLS lab, CN=server-mldsa
-    Peer signature type: mldsa65
-    ```
+```text
+subject=O=Valkey TLS lab, CN=server-mldsa
+Peer signature type: mldsa65
+```
 
 The same command from a client built with OpenSSL 3.0.13, which has no ML-DSA support, gets the RSA certificate without any change on its side:
 
@@ -222,10 +225,10 @@ Peer signature type: RSA-PSS
 `INFO tls` reports the second certificate's serial and expiry next to the main certificate:
 
 ```text
-tls_server_cert_serial:04D6326AC9A0E228994D8AEA737EAA61A68B064F
-tls_server_cert_expires_in_seconds:7774310
-tls_server_alt_cert_serial:04D6326AC9A0E228994D8AEA737EAA61A68B064D
-tls_server_alt_cert_expires_in_seconds:7774309
+tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92E0
+tls_server_cert_expires_in_seconds:7775986
+tls_server_alt_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
+tls_server_alt_cert_expires_in_seconds:7775985
 ```
 
 And automatic reload watches the alternate files too, so you can renew each certificate on its own schedule.
