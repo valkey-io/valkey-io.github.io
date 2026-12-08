@@ -77,14 +77,17 @@ If you set `tls-protocols` to a list that excludes `TLSv1.3`, you have turned of
 
 ## Require post-quantum key exchange
 
-To require hybrid key exchange, set `tls-groups` to a list with a single entry.
+To require hybrid key exchange, set `tls-groups` to a list with a single entry and limit `tls-protocols` to TLS 1.3.
 `tls-groups` is new in Valkey 9.2.2, and it takes the same list format as OpenSSL's `Groups` setting.
 
 ```text
+tls-protocols "TLSv1.3"
 tls-groups X25519MLKEM768
 ```
 
-With only the hybrid group available, the server refuses a classical-only client during the handshake.
+`tls-protocols` matters because TLS 1.2 handshakes don't use the group list.
+Without it, a TLS 1.2 client can still connect with classical key exchange, for example `DHE-RSA-AES256-GCM-SHA384`, and nothing is logged.
+With only TLS 1.3 and the hybrid group available, the server refuses a classical-only client during the handshake.
 
 The group list applies to the whole Valkey server process, including the connections it makes to other Valkey servers.
 If you require hybrid key exchange, peers on replication connections and the cluster bus must support it too.
@@ -113,13 +116,15 @@ Groups = X25519MLKEM768
 OPENSSL_CONF=/path/to/openssl-pq.cnf valkey-server /path/to/valkey.conf
 ```
 
+Set `tls-protocols "TLSv1.3"` in `valkey.conf` as well, for the same TLS 1.2 reason.
+
 ## Testing your client configuration at runtime
 
-Because `tls-groups` can be changed at runtime, you can test requiring hybrid key exchange on a live server and switch back if a client can't connect.
+Because `tls-protocols` and `tls-groups` can be changed at runtime, you can test requiring hybrid key exchange on a live server and switch back if a client can't connect.
 Start with one server and require the hybrid group:
 
 ```text
-CONFIG SET tls-groups X25519MLKEM768
+CONFIG SET tls-protocols TLSv1.3 tls-groups X25519MLKEM768
 ```
 
 Connections that are already open keep working.
@@ -131,14 +136,16 @@ Valkey logs each client it refuses, with the client's address:
 # Error accepting a client connection: error:0A000065:SSL routines::no suitable key share (addr=10.0.1.23:50798 laddr=10.0.1.5:6379)
 ```
 
-If that line shows up, set the default back and use the address to find the client that still needs ML-KEM support:
+A client that only speaks TLS 1.2 shows up as `unsupported protocol` instead.
+
+If either line shows up, set the defaults back and use the address to find the client that still needs ML-KEM support:
 
 ```text
-CONFIG SET tls-groups ""
+CONFIG SET tls-protocols "" tls-groups ""
 ```
 
 A client is only tested when it opens a new connection, so leave the setting in place long enough for your clients to reconnect, for example across a deploy.
-Once the log stays clean, make it permanent by adding `tls-groups X25519MLKEM768` to `valkey.conf`.
+Once the log stays clean, make it permanent by adding `tls-protocols "TLSv1.3"` and `tls-groups X25519MLKEM768` to `valkey.conf`.
 
 ## Performance cost of PQC
 
@@ -157,5 +164,5 @@ In practice, this cost should be negligible, but you should verify it with your 
 ## What to do next
 
 You should confirm that all your Valkey servers negotiate `X25519MLKEM768` and allow TLS 1.3, then move any server still on OpenSSL 3.0 to OpenSSL 3.5 or an official Valkey container image.
-To test your clients, run `CONFIG SET tls-groups X25519MLKEM768` on one live server and watch the log while clients reconnect, using any refused client's address to find what still needs ML-KEM support.
-Once the log stays clean, add `tls-groups X25519MLKEM768` to `valkey.conf` to make the setting permanent.
+To test your clients, run `CONFIG SET tls-protocols TLSv1.3 tls-groups X25519MLKEM768` on one live server and watch the log while clients reconnect, using any refused client's address to find what still needs ML-KEM support.
+Once the log stays clean, add `tls-protocols "TLSv1.3"` and `tls-groups X25519MLKEM768` to `valkey.conf` to make the settings permanent.
