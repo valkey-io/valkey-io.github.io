@@ -40,10 +40,6 @@ If a quantum computer breaks that key someday, an attacker could impersonate you
 So certificates can move to post-quantum signatures later, while key exchange needs to move now.
 The symmetric ciphers that encrypt your Valkey traffic stay the same too.
 
-This relies on TLS 1.3.
-TLS 1.2 also allowed RSA key transport, where the client encrypted the session secret with the certificate's RSA key, so breaking the certificate later would decrypt recorded traffic.
-TLS 1.3 removed that mode, and ML-KEM groups only work over TLS 1.3.
-
 ## Valkey supports PQC on OpenSSL 3.5
 
 Valkey relies on OpenSSL for its post-quantum implementation.
@@ -53,6 +49,7 @@ If you run Valkey with the defaults on OpenSSL 3.5 or later, that preference alr
 Every official Valkey container image, from 7.2 through unstable, ships OpenSSL 3.5, so servers running those images already have ML-KEM support.
 OpenSSL 3.0 is common on long-term support distributions, including Debian 12.
 A server using OpenSSL 3.0 cannot negotiate ML-KEM, even when the client offers it.
+
 ## Check what algorithms your server supports
 
 From an OpenSSL 3.5 client, use `openssl s_client` to connect to your server and offer only the hybrid group.
