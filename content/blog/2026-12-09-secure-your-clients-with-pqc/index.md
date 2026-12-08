@@ -30,7 +30,6 @@ The key exchange I recommend, `X25519MLKEM768`, combines [ML-KEM](https://csrc.n
 `MLKEM768` (ML-KEM) is a PQC algorithm, based on a lattice problem, which has no known quantum attacks.
 Both contribute to the shared secret, so the key exchange stays secure as long as either one stays secure.
 
-Key exchange is the part to fix first because breaking the key exchange is enough to decrypt recorded traffic.
 The key exchange also relies on certificate signing that likely uses this old cryptography.
 Your certificates don't need to change yet though.
 A certificate proves the server's identity: the server signs the handshake with the certificate's private key, and the client checks that signature while the connection is set up.
