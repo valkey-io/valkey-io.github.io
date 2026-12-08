@@ -57,7 +57,8 @@ The default was the slowest of the three.
 Compressing each value with LZF took longer than not compressing at all.
 LZ4 sent 38% fewer bytes than the default and finished 36% sooner.
 It also sent half as many bytes as no compression, in about the same time.
-The primary and replica were `r7g.4xlarge` instances in different availability zones, so every byte in the table crossed a zone boundary.
+The primary and replica were `r7g.4xlarge` instances in the same placement group.
+The byte counts are the same wherever the replica runs, and across zones those bytes are what you pay for.
 
 ## Every write after that
 
