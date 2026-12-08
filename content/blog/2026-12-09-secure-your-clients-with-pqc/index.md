@@ -28,7 +28,7 @@ Before the client sends a single Valkey command, the client and the Valkey serve
 The key exchange I recommend, `X25519MLKEM768`, combines [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) with elliptic curve Diffie-Hellman (ECDH).
 `X25519` (ECDH) is a classical algorithm, based on elliptic curve cryptography which has been the backbone of the internet.
 `MLKEM768` (ML-KEM) is a PQC algorithm, based on a lattice problem, which has no known quantum attacks.
-Both contribute to the shared secret, so the key exchange stays secure as long as either one stays secure.
+Both contribute to the hybrid secret, so the key exchange stays secure as long as either one stays secure.
 
 The key exchange also relies on certificate signing that likely uses this old cryptography.
 Your certificates don't need to change yet though.
