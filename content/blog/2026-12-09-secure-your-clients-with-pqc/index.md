@@ -1,8 +1,9 @@
 +++
 title = "Secure your Valkey clients with Post Quantum Cryptography"
 description = "Valkey already supports hybrid post-quantum key exchange when it runs on OpenSSL 3.5 or later. Learn how to check if your server and clients are ready."
-date = 2026-12-08
+date = 2026-12-09
 authors = ["madolson"]
+draft = true
 
 [taxonomies]
 blog_type = ["How-to"]
