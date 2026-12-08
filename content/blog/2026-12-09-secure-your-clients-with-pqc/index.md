@@ -150,12 +150,12 @@ Once the log stays clean, make it permanent by adding `tls-protocols "TLSv1.3"` 
 In our OpenSSL 3.5 benchmark, a full TLS 1.3 handshake with hybrid key exchange took about 40 to 60 microseconds more server CPU time and exchanged about 2.3 KB more data.
 The table shows server CPU time per handshake, with the client and server on the same host.
 
-| Instance                | Certificate | X25519  | X25519MLKEM768 |
-| ----------------------- | ----------- | ------- | -------------- |
-| c7i.2xlarge (Intel)     | RSA-2048    | 522 µs  | 572 µs         |
-| c7i.2xlarge (Intel)     | ECDSA P-256 | 232 µs  | 290 µs         |
-| c8g.2xlarge (Graviton4) | RSA-2048    | 1041 µs | 1082 µs        |
-| c8g.2xlarge (Graviton4) | ECDSA P-256 | 218 µs  | 259 µs         |
+| Instance                | Certificate | X25519  | X25519MLKEM768 | Added  | Increase |
+| ----------------------- | ----------- | ------- | -------------- | ------ | -------- |
+| c7i.2xlarge (Intel)     | RSA-2048    | 522 µs  | 572 µs         | +50 µs | +10%     |
+| c7i.2xlarge (Intel)     | ECDSA P-256 | 232 µs  | 290 µs         | +58 µs | +25%     |
+| c8g.2xlarge (Graviton4) | RSA-2048    | 1041 µs | 1082 µs        | +41 µs | +4%      |
+| c8g.2xlarge (Graviton4) | ECDSA P-256 | 218 µs  | 259 µs         | +41 µs | +19%     |
 
 The cost is paid once per connection, so long-lived connections reduce its impact.
 In practice, this cost should be negligible, but you should verify it with your own hardware.
