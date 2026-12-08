@@ -45,7 +45,7 @@ LZ4 can refer back up to 64 KB, which is far enough to catch field names that re
 ## Adding a replica
 
 When a new replica connects, it needs a full sync.
-Roshan Khatri [measured one](https://github.com/valkey-io/valkey/pull/4075#issuecomment-5347469711) with three million posts from a [public tweet dataset](https://huggingface.co/datasets/blockmesh/tweets), stored as JSON documents of about 315 bytes each, 1.12 GB in memory.
+Roshan Khatri [measured one](https://github.com/valkey-io/valkey/pull/4075#issuecomment-5347469711) with three million posts from the BlockMesh tweet dataset ([archived page](https://web.archive.org/web/20260308022420/https://huggingface.co/datasets/blockmesh/tweets)), stored as JSON documents of about 315 bytes each, 1.12 GB in memory.
 
 | Snapshot format | Bytes sent | Sync time |
 |---|---:|---:|
