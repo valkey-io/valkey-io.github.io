@@ -35,7 +35,6 @@ Your certificates don't need to change yet though.
 A certificate proves the server's identity: the server signs the handshake with the certificate's private key, and the client checks that signature while the connection is set up.
 If a quantum computer breaks that key someday, an attacker could impersonate your server on new connections, but still couldn't decrypt traffic recorded before then.
 So certificates can move to post-quantum signatures later, while key exchange needs to move now.
-The symmetric ciphers that encrypt your Valkey traffic stay the same too.
 
 ## Valkey supports PQC on OpenSSL 3.5
 
