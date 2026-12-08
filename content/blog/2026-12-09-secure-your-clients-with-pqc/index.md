@@ -31,7 +31,8 @@ The key exchange I recommend, `X25519MLKEM768`, combines [ML-KEM](https://csrc.n
 Both contribute to the shared secret, so the key exchange stays secure as long as either one stays secure.
 
 Key exchange is the part to fix first because breaking the key exchange is enough to decrypt recorded traffic.
-Your certificates don't need to change yet.
+The key exchange also relies on certificate signing that likely uses this old cryptography.
+Your certificates don't need to change yet though.
 A certificate proves the server's identity: the server signs the handshake with the certificate's private key, and the client checks that signature while the connection is set up.
 If a quantum computer breaks that key someday, an attacker could impersonate your server on new connections, but still couldn't decrypt traffic recorded before then.
 So certificates can move to post-quantum signatures later, while key exchange needs to move now.
