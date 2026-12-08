@@ -10,3 +10,11 @@
     <iframe src="https://www.youtube-nocookie.com/embed/{{id}}" title="YouTube video player" loading="lazy" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>
 </div>
 {% endcomponent youtube_vertical %}
+
+{# Diagram with a second drawing for phone widths, where the wide one would shrink until its labels are unreadable #}
+{% component responsive_image(src, narrow, alt) %}
+<picture>
+    <source media="(max-width: 639px)" srcset="{{narrow}}">
+    <img src="{{src}}" alt="{{alt}}">
+</picture>
+{% endcomponent responsive_image %}

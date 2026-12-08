@@ -26,10 +26,7 @@ When it first connects, the primary sends a full sync: a snapshot of the whole d
 After that, the primary streams each write to the replica as it happens.
 The primary also saves snapshots in the same format to its own disk:
 
-<picture>
-<source media="(max-width: 639px), (min-width: 768px) and (max-width: 989px)" srcset="images/where-compression-applies-mobile.svg">
-<img src="images/where-compression-applies.svg" alt="Snapshots on disk use snapshot compression; full syncs and the write stream to the replica use replication compression">
-</picture>
+{{< responsive_image src="images/where-compression-applies.svg" narrow="images/where-compression-applies-mobile.svg" alt="Snapshots on disk use snapshot compression; full syncs and the write stream to the replica use replication compression" />}}
 
 ## Compressing the stream instead of each value
 
@@ -41,10 +38,7 @@ The same is true of sessions, user profiles, product records, or any values that
 Valkey 9.2 can instead run one LZ4 compressor over the whole snapshot or write stream.
 By the time it reaches a post, it has already seen others like it, so it replaces the repeated parts with short references to the earlier bytes:
 
-<picture>
-<source media="(max-width: 639px), (min-width: 768px) and (max-width: 989px)" srcset="images/stream-back-references-mobile.svg">
-<img src="images/stream-back-references.svg" alt="Repeated parts of a later post encoded as references to an earlier one">
-</picture>
+{{< responsive_image src="images/stream-back-references.svg" narrow="images/stream-back-references-mobile.svg" alt="Repeated parts of a later post encoded as references to an earlier one" />}}
 
 LZ4 can refer back up to 64 KB, which is far enough to catch field names that repeat in every value.
 
@@ -72,10 +66,7 @@ Valkey 9.2 gives each replica its own compressor on the primary, so each write c
 Compressed bytes go out as soon as they're ready, without waiting for a batch to fill.
 The compressors read from the primary's buffer of recent writes (the replication backlog), and that buffer stays uncompressed:
 
-<picture>
-<source media="(max-width: 639px), (min-width: 768px) and (max-width: 989px)" srcset="images/write-stream-pipeline-mobile.svg">
-<img src="images/write-stream-pipeline.svg" alt="The backlog feeds one compressor per replica, and each replica decompresses what it receives">
-</picture>
+{{< responsive_image src="images/write-stream-pipeline.svg" narrow="images/write-stream-pipeline-mobile.svg" alt="The backlog feeds one compressor per replica, and each replica decompresses what it receives" />}}
 
 On the same dataset, LZ4 reduced [replication bandwidth](https://github.com/valkey-io/valkey/pull/3853) by 52%, and write throughput dropped by less than 1%.
 
