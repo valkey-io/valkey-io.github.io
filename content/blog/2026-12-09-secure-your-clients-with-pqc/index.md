@@ -168,7 +168,6 @@ The table shows server CPU time per handshake, with the client and server on the
 | c8g.2xlarge (Graviton4) | ECDSA P-256 | 218 µs  | 259 µs         | +41 µs | +19%     |
 
 The CPU time increase is during the starting handshake only and Valkey connections are typically long-lived, so the impact is minimal.
-You should still verify it with your own hardware.
 
 ## What to do next
 
