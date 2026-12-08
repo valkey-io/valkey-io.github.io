@@ -148,7 +148,7 @@ Valkey logs each time a client connection is refused with the client's informati
 
 A client that doesn't support the hybrid key exchange will show up with some error including `SSL routines`.
 
-If either line shows up, set the defaults back and use the address to find the client that still needs ML-KEM support:
+If these error lines start showing up, set the defaults back and use the address to find the clients that need to get updated:
 
 ```text
 CONFIG SET tls-protocols "" tls-groups ""
