@@ -146,7 +146,7 @@ Valkey logs each time a client connection is refused with the client's informati
 # Error accepting a client connection: error:0A000065:SSL routines::no suitable key share (addr=10.0.1.23:50798 laddr=10.0.1.5:6379)
 ```
 
-A client that only speaks TLS 1.2 shows up as `unsupported protocol` instead.
+A client that doesn't support the hybrid key exchange will show up with some error including `SSL routines`.
 
 If either line shows up, set the defaults back and use the address to find the client that still needs ML-KEM support:
 
