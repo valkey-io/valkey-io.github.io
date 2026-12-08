@@ -52,16 +52,7 @@ To fix that, move to an OS release that ships OpenSSL 3.5, such as Debian 13, or
 
 ## Check what algorithms your server supports
 
-ML-KEM groups need TLS 1.3, so first check which protocols your Valkey server allows.
-
-```text
-CONFIG GET tls-protocols
-```
-
-An empty value means the default, which allows TLS 1.2 and TLS 1.3.
-If you set `tls-protocols` to a list that excludes `TLSv1.3`, you have turned off post-quantum key exchange on that server even if both ends of the connection use OpenSSL 3.5.
-
-Next, from an OpenSSL 3.5 client, use `openssl s_client` to connect to your server and offer only the hybrid group.
+From an OpenSSL 3.5 client, use `openssl s_client` to connect to your server and offer only the hybrid group.
 Substitute your server's address and TLS port if you're checking another host.
 
 ```bash
@@ -80,6 +71,20 @@ Negotiated TLS1.3 group: X25519MLKEM768
 ```
 
 If the server cannot negotiate the group, the client shows `<NULL>` for the negotiated group.
+In that case, check two things.
+
+First, ML-KEM groups need TLS 1.3, so check which protocols your Valkey server allows.
+
+```text
+CONFIG GET tls-protocols
+```
+
+An empty value means the default, which allows TLS 1.2 and TLS 1.3.
+If you set `tls-protocols` to a list that excludes `TLSv1.3`, you have turned off post-quantum key exchange on that server even if both ends of the connection use OpenSSL 3.5.
+
+Second, check the OpenSSL version and configuration your server uses.
+It needs OpenSSL 3.5 or later, as described in the previous section.
+If its OpenSSL configuration file sets `Groups`, the list must include `X25519MLKEM768`.
 
 ## Require post-quantum key exchange
 
