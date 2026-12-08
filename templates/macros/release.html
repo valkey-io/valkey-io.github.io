@@ -67,7 +67,9 @@
     <div class="linux-packages-steps" hidden>
         <p>These commands add the Valkey {{ line }} repository and install the newest
         {{ line }} release in it. The repository holds {{ release.tag }} and the
-        {{ line }} releases after it.</p>
+        {{ line }} releases after it. They don't replace a newer Valkey that is
+        already installed: data files written by a newer release may not load
+        in an older one.</p>
         <ol class="linux-packages-list"></ol>
     </div>
     <noscript>

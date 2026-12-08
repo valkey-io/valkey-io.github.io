@@ -4,6 +4,12 @@
 (function() {
     // Each step is [description, command]. repo is the release line's
     // repository, e.g. https://download.valkey.io/packaging/valkey-9.2.
+    //
+    // Distributions ship their own valkey packages, often a newer version than
+    // an older release line's (Debian 13 has 8.1). Each package manager would
+    // pick the higher version, so the Valkey repository is given priority over
+    // the distribution's. None of them downgrade an installed newer release:
+    // data files written by a newer Valkey may not load in an older one.
     function rpmSteps(repo, key, line, os, name) {
         return [
             ['Import the GPG key:', 'sudo rpm --import ' + key],
@@ -15,6 +21,8 @@
                 'enabled=1\n' +
                 'gpgcheck=1\n' +
                 'gpgkey=' + key + '\n' +
+                // Lower is preferred; dnf's default is 99.
+                'priority=10\n' +
                 'EOF'],
             ['Install Valkey:', 'sudo dnf makecache\nsudo dnf install valkey'],
             ['Start Valkey:', 'sudo systemctl enable --now valkey']
@@ -29,7 +37,8 @@
             // none, the error is harmless.
             ['Add the repository:',
                 'sudo zypper removerepo valkey 2>/dev/null\n' +
-                'sudo zypper addrepo --gpgcheck --refresh \\\n' +
+                // Lower is preferred; zypper's default is 99.
+                'sudo zypper addrepo --gpgcheck --refresh --priority 10 \\\n' +
                 '  ' + repo + '/rpm/' + os + '/\\$basearch/ \\\n' +
                 '  valkey'],
             ['Install Valkey:', 'sudo zypper refresh\nsudo zypper install valkey'],
@@ -51,6 +60,14 @@
                 'echo "deb [signed-by=/usr/share/keyrings/valkey-archive-keyring.gpg] ' +
                 repo + '/deb/' + os + '/ ${ARCH}/" \\\n' +
                 '  | sudo tee /etc/apt/sources.list.d/valkey.list'],
+            // 900 beats the distribution's 500. Below 1000, apt never
+            // downgrades an installed package.
+            ['Prefer the Valkey repository over the distribution\'s packages:',
+                "sudo tee /etc/apt/preferences.d/valkey.pref << 'EOF'\n" +
+                'Package: valkey*\n' +
+                'Pin: origin ' + new URL(repo).hostname + '\n' +
+                'Pin-Priority: 900\n' +
+                'EOF'],
             ['Install Valkey:', 'sudo apt-get update\nsudo apt-get install -y valkey-server'],
             ['Start Valkey:', 'sudo systemctl enable --now valkey-server']
         ];
