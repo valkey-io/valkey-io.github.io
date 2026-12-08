@@ -14,19 +14,19 @@ featured_image = "/blog/secure-your-clients-with-pqc/images/banner.webp"
 og_image = "/blog/secure-your-clients-with-pqc/images/og.webp"
 +++
 
-In the last few weeks there has been a lot published about post-quantum cryptography (PQC) and why it's important to move to newer key exchange algorithms like ML-KEM.
+In the last few weeks there has been a lot published about post-quantum cryptography (PQC) and why it's important to move to newer key exchange algorithms like [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final).
 I agree with that consensus, but you're probably already protected.
-For data in transit, the threat is that someone can record your encrypted Valkey traffic now and decrypt it later when classical cryptography methods are broken.
+For data in transit, the threat is that someone could record your encrypted Valkey traffic now and decrypt it later when classical cryptography methods are broken.
 Production databases and caches often contain sensitive information such as PII, which should be protected at rest and in transit.
 This information needs to stay private long after the client has closed the connection.
 
-On OpenSSL 3.5 or later, Valkey already negotiates the hybrid group by default when the client supports it.
+On [OpenSSL](https://openssl-library.org/) 3.5 or later, Valkey already negotiates the hybrid group by default when the client supports it.
 In this post I'll explain the new standards, show how to require post-quantum key exchange with the new `tls-groups` configuration, and test it at runtime without locking out your clients.
 
 ## Introduction to hybrid post-quantum key exchange algorithms
 
 Every TLS connection starts with a key exchange.
-Before the client sends a single Valkey command, the client and server have to agree on a shared secret to encrypt the data back and forth.
+Before the client sends a single Valkey command, the client and the Valkey server have to agree on a shared secret to encrypt the data back and forth.
 The key exchange I recommend combines ML-KEM with elliptic curve Diffie-Hellman (ECDH).
 The configuration I will talk about in this post is `X25519MLKEM768`, which is a combination of these two algorithms.
 `X25519` is a classical algorithm, based on elliptic curve cryptography which has been the backbone of the internet.
@@ -46,9 +46,11 @@ Valkey relies on OpenSSL for its post-quantum implementation.
 OpenSSL 3.5 was the first release to support ML-KEM, and its default group list prefers `X25519MLKEM768`.
 If you run Valkey with the defaults on OpenSSL 3.5 or later, that preference already applies to your server.
 
+Valkey uses the OpenSSL library from your OS distribution, or the one bundled in the container image.
 Every official Valkey container image, from 7.2 through unstable, ships OpenSSL 3.5, so servers running those images already have ML-KEM support.
 OpenSSL 3.0 is common on long-term support distributions, including Debian 12.
 A server using OpenSSL 3.0 cannot negotiate ML-KEM, even when the client offers it.
+To fix that, move to an OS release that ships OpenSSL 3.5, such as Debian 13, or to an official Valkey container image.
 
 ## Check what algorithms your server supports
 
@@ -67,7 +69,10 @@ Substitute your server's address and TLS port if you're checking another host.
 ```bash
 VALKEY_HOST=127.0.0.1
 VALKEY_PORT=6379
-openssl s_client -connect $VALKEY_HOST:$VALKEY_PORT -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep -i negotiated
+openssl s_client -connect $VALKEY_HOST:$VALKEY_PORT \
+-tls1_3 \
+-groups X25519MLKEM768 \
+</dev/null 2>&1 | grep -i negotiated
 ```
 
 On success, the client prints this line.
@@ -88,7 +93,7 @@ tls-protocols "TLSv1.3"
 tls-groups X25519MLKEM768
 ```
 
-`tls-protocols` matters because TLS 1.2 handshakes don't use the group list.
+`tls-protocols` is important because TLS 1.2 handshakes don't use the group list.
 Without it, a TLS 1.2 client can still connect with classical key exchange, for example `DHE-RSA-AES256-GCM-SHA384`, and nothing is logged.
 With only TLS 1.3 and the hybrid group available, the server refuses a classical-only client during the handshake.
 
@@ -131,8 +136,7 @@ Start with one server and require the hybrid group:
 CONFIG SET tls-protocols TLSv1.3 tls-groups X25519MLKEM768
 ```
 
-Connections that are already open keep working.
-Only new connections have to negotiate the hybrid group.
+Open connections continue to work while new connections must negotiate the hybrid group.
 
 Valkey logs each client it refuses, with the client's address:
 
@@ -148,12 +152,12 @@ If either line shows up, set the defaults back and use the address to find the c
 CONFIG SET tls-protocols "" tls-groups ""
 ```
 
-A client is only tested when it opens a new connection, so leave the setting in place long enough for your clients to reconnect, for example across a deploy.
+A client is only tested when it opens a new connection, so leave the setting in place long enough for your clients to reconnect.
 Once the log stays clean, make it permanent by adding `tls-protocols "TLSv1.3"` and `tls-groups X25519MLKEM768` to `valkey.conf`.
 
 ## Performance cost of PQC
 
-In my OpenSSL 3.5 benchmark, a full TLS 1.3 handshake with hybrid key exchange took about 40 to 60 microseconds more server CPU time and exchanged about 2.3 KB more data.
+In my OpenSSL 3.5 benchmark, a full TLS 1.3 handshake with hybrid key exchange took about 4% to 25% more server CPU time (40 to 60 microseconds) and exchanged about 2.3 KB more data.
 The table shows server CPU time per handshake, with the client and server on the same host.
 
 | Instance                | Certificate | X25519  | X25519MLKEM768 | Added  | Increase |
@@ -163,8 +167,8 @@ The table shows server CPU time per handshake, with the client and server on the
 | c8g.2xlarge (Graviton4) | RSA-2048    | 1041 µs | 1082 µs        | +41 µs | +4%      |
 | c8g.2xlarge (Graviton4) | ECDSA P-256 | 218 µs  | 259 µs         | +41 µs | +19%     |
 
-The cost is paid once per connection, so long-lived connections reduce its impact.
-In practice, this cost should be negligible, but you should verify it with your own hardware.
+The CPU time increase is during the starting handshake only and Valkey connections are typically long-lived, so the impact is minimal.
+You should still verify it with your own hardware.
 
 ## What to do next
 
