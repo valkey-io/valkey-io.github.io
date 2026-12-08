@@ -16,7 +16,7 @@ og_image = "/blog/secure-your-clients-with-pqc/images/og.webp"
 
 "Harvest now, decrypt later" is an attack where a malicious actor records your encrypted network traffic today and saves it until the encryption can be broken.
 For a cache, that traffic often includes session tokens and personal data that may need to stay private for years.
-Recent AI discoveries in cryptography suggest "later" may come sooner than expected, which is why security agencies and major tech companies are urging a faster move to post-quantum cryptography (PQC).
+Recent AI discoveries in cryptography suggest "later" may come sooner than expected, which is why [security agencies](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) and major tech companies are urging a faster move to post-quantum cryptography (PQC).
 The good news is that Valkey supports being configured with these new algorithms, they're cheap to enable, and if you're running the latest versions you might already be using it.
 
 In this post I'll walk you through these new standards and which software versions you need to support them, show you how to require post-quantum key exchange with the new `tls-groups` configuration, and change it at runtime without disconnecting your existing clients.
