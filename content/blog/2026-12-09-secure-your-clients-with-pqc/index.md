@@ -15,7 +15,7 @@ og_image = "/blog/secure-your-clients-with-pqc/images/og.webp"
 +++
 
 In the last few weeks there has been a lot published about post-quantum cryptography (PQC) and why it's important to move to newer key exchange algorithms like [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final).
-I agree with that consensus, but you're probably already protected.
+The risk is real, but it's straight forward to fix and you might already be protected if you're using Valkey.
 For data in transit, the threat is that someone could record your encrypted Valkey traffic now and decrypt it later when classical cryptography methods are broken.
 Production databases and caches often contain sensitive information such as PII, which should be protected at rest and in transit.
 This information needs to stay private long after the client has closed the connection.
