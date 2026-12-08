@@ -140,7 +140,7 @@ CONFIG SET tls-protocols TLSv1.3 tls-groups X25519MLKEM768
 
 Open connections continue to work while new connections must negotiate the hybrid group.
 
-Valkey logs each client it refuses, with the client's address:
+Valkey logs each time a client connection is refused with the client's information and address:
 
 ```text
 # Error accepting a client connection: error:0A000065:SSL routines::no suitable key share (addr=10.0.1.23:50798 laddr=10.0.1.5:6379)
