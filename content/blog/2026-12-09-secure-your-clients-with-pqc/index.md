@@ -84,7 +84,7 @@ If its OpenSSL configuration file sets `Groups`, the list must include `X25519ML
 ## Require post-quantum key exchange
 
 The next step is making sure your Valkey servers *ONLY* accept clients that use the hybrid key exchange.
-To require hybrid key exchange, set `tls-groups` to a list with a single entry and limit `tls-protocols` to TLS 1.3.
+To require hybrid key exchange, set `tls-groups` to the preferred hybrid key exchange and limit `tls-protocols` to TLS 1.3.
 `tls-groups` is new in Valkey 9.2.2, and it takes the same list format as OpenSSL's `Groups` setting.
 
 ```text
