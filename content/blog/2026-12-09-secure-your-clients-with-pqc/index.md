@@ -14,20 +14,18 @@ featured_image = "/blog/secure-your-clients-with-pqc/images/banner.webp"
 og_image = "/blog/secure-your-clients-with-pqc/images/og.webp"
 +++
 
-In the last few weeks there has been a lot published about post-quantum cryptography (PQC) and why it's important to move to newer key exchange algorithms like [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final).
-The risk is real, but it's straight forward to fix and you might already be protected if you're using Valkey.
-For data in transit, the threat is that someone could record your encrypted Valkey traffic now and decrypt it later when classical cryptography methods are broken.
-Production databases and caches often contain sensitive information such as PII, which should be protected at rest and in transit.
-This information needs to stay private long after the client has closed the connection.
+"Harvest now, decrypt later" is an attack where a malicious actor records your encrypted network traffic today and saves it until the encryption can be broken.
+For a cache, that traffic often includes session tokens and personal data that may need to stay private for years.
+Recent AI discoveries in cryptography suggest "later" may come sooner than expected, which is why security agencies and major tech companies are urging a faster move to post-quantum cryptography (PQC).
+The good news is that Valkey supports being configured with these new algorithms, they're cheap to enable, and if you're running the latest versions you might already be using it.
 
-On [OpenSSL](https://openssl-library.org/) 3.5 or later, Valkey already negotiates the hybrid group by default when the client supports it.
-In this post I'll explain the new standards, show how to require post-quantum key exchange with the new `tls-groups` configuration, and test it at runtime without locking out your clients.
+In this post I'll walk you through these new standards and which software versions you need to support them, show you how to require post-quantum key exchange with the new `tls-groups` configuration, and change it at runtime without disconnecting your existing clients.
 
 ## Introduction to hybrid post-quantum key exchange algorithms
 
 Every TLS connection starts with a key exchange.
 Before the client sends a single Valkey command, the client and the Valkey server have to agree on a shared secret to encrypt the data back and forth.
-The key exchange I recommend combines ML-KEM with elliptic curve Diffie-Hellman (ECDH).
+The key exchange I recommend combines [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) with elliptic curve Diffie-Hellman (ECDH).
 The configuration I will talk about in this post is `X25519MLKEM768`, which is a combination of these two algorithms.
 `X25519` is a classical algorithm, based on elliptic curve cryptography which has been the backbone of the internet.
 `MLKEM768` is a PQC algorithm, based on a lattice problem, which has no known quantum attacks.
@@ -42,7 +40,7 @@ The symmetric ciphers that encrypt your Valkey traffic stay the same too.
 
 ## Valkey supports PQC on OpenSSL 3.5
 
-Valkey relies on OpenSSL for its post-quantum implementation.
+Valkey relies on [OpenSSL](https://openssl-library.org/) for its post-quantum implementation.
 OpenSSL 3.5 was the first release to support ML-KEM, and its default group list prefers `X25519MLKEM768`.
 If you run Valkey with the defaults on OpenSSL 3.5 or later, that preference already applies to your server.
 
