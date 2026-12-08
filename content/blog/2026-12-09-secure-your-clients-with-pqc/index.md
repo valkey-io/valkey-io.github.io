@@ -170,7 +170,7 @@ The CPU time increase is during the starting handshake only and Valkey connectio
 
 ## What to do next
 
-You should confirm that all your Valkey servers negotiate `X25519MLKEM768` and allow TLS 1.3, then move any server still on OpenSSL 3.0 to OpenSSL 3.5 or an official Valkey container image.
+You should confirm that all your Valkey servers negotiate `X25519MLKEM768` and allow TLS 1.3.
 Once your servers and clients are updated and verified, require hybrid key exchange on every server.
 The preferred method is to use `tls-groups` which shipped in Valkey 9.2.2, so get it from [/download/9.2](/download/9.2/).
 If you are running an older version, use the [`OPENSSL_CONF` method](#requiring-pqc-in-older-valkey-versions).
