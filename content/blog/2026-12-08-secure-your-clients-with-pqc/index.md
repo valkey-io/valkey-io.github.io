@@ -1,0 +1,161 @@
++++
+title = "Secure your Valkey clients with Post Quantum Cryptography"
+description = "Valkey already supports hybrid post-quantum key exchange when it runs on OpenSSL 3.5 or later. Learn how to check if your server and clients are ready."
+date = 2026-12-08
+authors = ["madolson"]
+
+[taxonomies]
+blog_type = ["How-to"]
+
+[extra]
+featured = false
+featured_image = "/blog/secure-your-clients-with-pqc/images/banner.webp"
+og_image = "/blog/secure-your-clients-with-pqc/images/og.webp"
++++
+
+In the last few weeks there has been a lot published about post-quantum cryptography (PQC) and why it's important to move to newer key exchange algorithms like ML-KEM.
+I agree with that consensus.
+For data in transit, the threat is that someone can record your encrypted Valkey traffic now and decrypt it later when classical cryptography methods are broken.
+Production databases and caches often contain sensitive information such as PII, which should be protected at rest and in transit.
+This information needs to stay private long after the client has closed the connection.
+
+You may already be protected.
+On OpenSSL 3.5 or later, Valkey already negotiates the hybrid group by default when the client supports it.
+In this post I'll explain the new standards, show how to require post-quantum key exchange with the new `tls-groups` configuration, and test it at runtime without locking out your clients.
+
+## Introduction to hybrid post-quantum key exchange algorithms
+
+Every TLS connection starts with a key exchange.
+Before the client sends a single Valkey command, the client and server have to agree on a shared secret to encrypt the data back and forth.
+The key exchange I recommend combines ML-KEM with elliptic curve Diffie-Hellman (ECDH).
+The configuration we will talk about in this post is `X25519MLKEM768`, which is a combination of these two algorithms.
+`X25519` is a classical algorithm, based on elliptic curve cryptography which has been the backbone of the internet.
+`MLKEM768` is a PQC algorithm, based on a lattice problem, which has no known quantum attacks.
+Both contribute to the shared secret, so the key exchange stays secure as long as either one stays secure.
+
+Key exchange is the part to fix first because breaking the key exchange is enough to decrypt recorded traffic.
+Your certificates don't need to change yet.
+A certificate proves the server's identity: the server signs the handshake with the certificate's private key, and the client checks that signature while the connection is set up.
+If a quantum computer breaks that key someday, an attacker could impersonate your server on new connections, but still couldn't decrypt traffic recorded before then.
+So certificates can move to post-quantum signatures later, while key exchange needs to move now.
+The symmetric ciphers that encrypt your Valkey traffic stay the same too.
+
+This relies on TLS 1.3.
+TLS 1.2 also allowed RSA key transport, where the client encrypted the session secret with the certificate's RSA key, so breaking the certificate later would decrypt recorded traffic.
+TLS 1.3 removed that mode, and ML-KEM groups only work over TLS 1.3.
+
+## Valkey supports PQC on OpenSSL 3.5
+
+Valkey relies on OpenSSL for its post-quantum implementation.
+OpenSSL 3.5 was the first release to support ML-KEM, and its default group list prefers `X25519MLKEM768`.
+If you run Valkey with the defaults on OpenSSL 3.5 or later, that preference already applies to your server.
+
+Every official Valkey container image, from 7.2 through unstable, ships OpenSSL 3.5, so servers running those images already have ML-KEM support.
+OpenSSL 3.0 is common on long-term support distributions, including Debian 12.
+A server using OpenSSL 3.0 cannot negotiate ML-KEM, even when the client offers it.
+## Check what algorithms your server supports
+
+From an OpenSSL 3.5 client, use `openssl s_client` to connect to your server and offer only the hybrid group.
+Substitute your server's address and TLS port if you're checking another host.
+
+```bash
+VALKEY_HOST=127.0.0.1
+VALKEY_PORT=6379
+openssl s_client -connect $VALKEY_HOST:$VALKEY_PORT -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep -i negotiated
+```
+
+On success, the client prints this line.
+
+```text
+Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+If the server cannot negotiate the group, the client shows `<NULL>` for the negotiated group.
+
+ML-KEM groups need TLS 1.3, so check which protocols your Valkey server allows.
+If you set `tls-protocols` to a list that excludes `TLSv1.3`, you have turned off post-quantum key exchange on that server even if both ends of the connection use OpenSSL 3.5.
+
+## Require post-quantum key exchange
+
+To require hybrid key exchange, set `tls-groups` to a list with a single entry.
+`tls-groups` is new in Valkey 9.2.2, and it takes the same list format as OpenSSL's `Groups` setting.
+
+```text
+tls-groups X25519MLKEM768
+```
+
+With only the hybrid group available, the server refuses a classical-only client during the handshake.
+
+The group list applies to the whole Valkey server process, including the connections it makes to other Valkey servers.
+If you require hybrid key exchange, peers on replication connections and the cluster bus must support it too.
+### Requiring PQC in older Valkey versions
+
+Valkey versions without `tls-groups` leave the choice of groups to OpenSSL.
+On those versions, put `Groups = X25519MLKEM768` in an OpenSSL configuration file as shown below.
+Then start Valkey with `OPENSSL_CONF` pointing at that file.
+Valkey loads the OpenSSL configuration at startup, so a change to the file takes effect when you restart Valkey.
+The file replaces your system OpenSSL configuration for the Valkey process, so copy in any settings you rely on from your distribution's `openssl.cnf`.
+
+```text
+openssl_conf = openssl_init
+
+[openssl_init]
+ssl_conf = ssl_module
+
+[ssl_module]
+system_default = tls_defaults
+
+[tls_defaults]
+Groups = X25519MLKEM768
+```
+
+```bash
+OPENSSL_CONF=/path/to/openssl-pq.cnf valkey-server /path/to/valkey.conf
+```
+
+## Testing your client configuration at runtime
+
+Because `tls-groups` can be changed at runtime, you can test requiring hybrid key exchange on a live server and switch back if a client can't connect.
+Start with one server and require the hybrid group:
+
+```text
+CONFIG SET tls-groups X25519MLKEM768
+```
+
+Connections that are already open keep working.
+Only new connections have to negotiate the hybrid group.
+
+Valkey logs each client it refuses, with the client's address:
+
+```text
+# Error accepting a client connection: error:0A000065:SSL routines::no suitable key share (addr=10.0.1.23:50798 laddr=10.0.1.5:6379)
+```
+
+If that line shows up, set the default back and use the address to find the client that still needs ML-KEM support:
+
+```text
+CONFIG SET tls-groups ""
+```
+
+A client is only tested when it opens a new connection, so leave the setting in place long enough for your clients to reconnect, for example across a deploy.
+Once the log stays clean, make it permanent by adding `tls-groups X25519MLKEM768` to `valkey.conf`.
+
+## Performance cost of PQC
+
+In our OpenSSL 3.5 benchmark, a full TLS 1.3 handshake with hybrid key exchange took about 40 to 60 microseconds more server CPU time and exchanged about 2.3 KB more data.
+The table shows server CPU time per handshake, with the client and server on the same host.
+
+| Instance                | Certificate | X25519  | X25519MLKEM768 |
+| ----------------------- | ----------- | ------- | -------------- |
+| c7i.2xlarge (Intel)     | RSA-2048    | 522 µs  | 572 µs         |
+| c7i.2xlarge (Intel)     | ECDSA P-256 | 232 µs  | 290 µs         |
+| c8g.2xlarge (Graviton4) | RSA-2048    | 1041 µs | 1082 µs        |
+| c8g.2xlarge (Graviton4) | ECDSA P-256 | 218 µs  | 259 µs         |
+
+The cost is paid once per connection, so long-lived connections reduce its impact.
+In practice, this cost should be negligible, but you should verify it with your own hardware.
+## What to do next
+
+You should confirm that all your Valkey servers negotiate `X25519MLKEM768` and allow TLS 1.3, then move any server still on OpenSSL 3.0 to OpenSSL 3.5 or an official Valkey container image.
+To test your clients, run `CONFIG SET tls-groups X25519MLKEM768` on one live server and watch the log while clients reconnect, using any refused client's address to find what still needs ML-KEM support.
+Once the log stays clean, add `tls-groups X25519MLKEM768` to `valkey.conf` to make the setting permanent.
