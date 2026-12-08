@@ -42,13 +42,11 @@ The symmetric ciphers that encrypt your Valkey traffic stay the same too.
 
 Valkey relies on [OpenSSL](https://openssl-library.org/) for its post-quantum implementation.
 OpenSSL 3.5 was the first release to support ML-KEM, and its default group list prefers `X25519MLKEM768`.
-If you run Valkey with the defaults on OpenSSL 3.5 or later, that preference already applies to your server.
-
 Valkey uses the OpenSSL library from your OS distribution, or the one bundled in the container image.
 Every official Valkey container image, from 7.2 through unstable, ships OpenSSL 3.5, so servers running those images already have ML-KEM support.
 OpenSSL 3.0 is common on long-term support distributions, including Debian 12.
 A server using OpenSSL 3.0 cannot negotiate ML-KEM, even when the client offers it.
-To fix that, move to an OS release that ships OpenSSL 3.5, such as Debian 13, or to an official Valkey container image.
+The simplest way to get OpenSSL 3.5 is to upgrade your OS, by moving to Debian 13 for example.
 
 ## Check what algorithms your server supports
 
