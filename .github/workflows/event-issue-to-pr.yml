@@ -1,9 +1,10 @@
 name: Event issue to PR
 
-# When a maintainer approves an "Add an event" issue by closing it as completed,
-# open a pull request that adds the event to content/events.
+# When a member of the content-creators team approves an "Add an event" issue
+# by closing it as completed, open a pull request that adds the event to
+# content/events.
 #
-# Maintainers can also run this workflow by hand for an issue, for example after
+# Team members can also run this workflow by hand for an issue, for example after
 # fixing a field that failed validation.
 
 on:
@@ -24,6 +25,8 @@ concurrency:
 
 env:
   EVENT_LABEL: event
+  # Members of this team in the repository's organization can approve events.
+  APPROVER_TEAM: content-creators
 
 jobs:
   create-pr:
@@ -44,6 +47,8 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-issues: write
+          # Needed to read membership of the approver team.
+          permission-members: read
 
       - name: Load issue and check approver
         id: issue
@@ -76,11 +81,19 @@ jobs:
             }
 
             // Issue authors can close their own issues, so closing alone is not approval.
+            // Only active members of the approver team can approve an event.
             const approver = context.actor;
-            const { data: level } = await github.rest.repos.getCollaboratorPermissionLevel({
-              owner, repo, username: approver,
-            });
-            const approved = ['admin', 'maintain', 'write'].includes(level.permission);
+            const team = process.env.APPROVER_TEAM;
+            let approved = false;
+            try {
+              const { data: membership } = await github.rest.teams.getMembershipForUserInOrg({
+                org: owner, team_slug: team, username: approver,
+              });
+              approved = membership.state === 'active';
+            } catch (error) {
+              // 404 means the actor is not on the team (or the team does not exist).
+              if (error.status !== 404) throw error;
+            }
 
             const bodyFile = path.join(process.env.RUNNER_TEMP, 'issue-body.md');
             fs.writeFileSync(bodyFile, issue.body || '');
@@ -92,18 +105,19 @@ jobs:
             core.setOutput('approved', String(approved));
 
             if (!approved) {
-              core.notice(`@${approver} has "${level.permission}" access; only maintainers can approve events.`);
+              core.notice(`@${approver} is not an active member of the ${owner}/${team} team, so cannot approve events.`);
             }
 
-      - name: Explain that the closer is not a maintainer
+      - name: Explain that the closer is not an approver
         if: steps.issue.outputs.approved == 'false'
         env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
           ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
           APPROVER: ${{ steps.issue.outputs.approver }}
+          APPROVER_TEAM: ${{ env.APPROVER_TEAM }}
         run: |
           gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
-            "This issue was closed by @$APPROVER, who is not a maintainer, so no pull request was created. A maintainer can reopen it and close it as completed to approve the event."
+            "This issue was closed by @$APPROVER, who is not a member of the @$GITHUB_REPOSITORY_OWNER/$APPROVER_TEAM team, so no pull request was created. A team member can reopen it and close it as completed to approve the event."
 
       - name: Checkout
         if: steps.issue.outputs.approved == 'true'
@@ -185,7 +199,7 @@ jobs:
           {
             printf 'The event could not be added because some fields need fixing:\n\n'
             printf '%s\n\n' "${ERRORS:-- See the workflow log for details.}"
-            printf 'Edit the issue description, then a maintainer can re-run the **%s** workflow ' "$GITHUB_WORKFLOW"
+            printf 'Edit the issue description, then a content-creators team member can re-run the **%s** workflow ' "$GITHUB_WORKFLOW"
             printf 'from the Actions tab with issue number %s.\n\n' "\`$ISSUE_NUMBER\`"
             printf 'Run log: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
           } > "$body_file"

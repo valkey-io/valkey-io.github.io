@@ -8,7 +8,7 @@ body:
       value: |
         Use this form to list a conference, meetup, or hackathon that features Valkey on the [events page](https://valkey.io/events/).
 
-        A maintainer reviews the request. When they close the issue as **completed**, a pull request that adds the event is opened automatically. Closing it as **not planned** declines the request.
+        A member of the Valkey content-creators team reviews the request. When they close the issue as **completed**, a pull request that adds the event is opened automatically. Closing it as **not planned** declines the request.
 
         Field headings are read by automation, so please leave them as they are.
   - type: input
