@@ -68,14 +68,13 @@ Negotiated TLS1.3 group: X25519MLKEM768
 If the server cannot negotiate the group, the client shows `<NULL>` for the negotiated group.
 In that case, check two things.
 
-First, ML-KEM groups need TLS 1.3, so check which protocols your Valkey server allows.
+First, ML-KEM groups need at least TLS 1.3, so check which protocols your Valkey server allows.
 
 ```text
 CONFIG GET tls-protocols
 ```
 
 An empty value means the default, which allows TLS 1.2 and TLS 1.3.
-If you set `tls-protocols` to a list that excludes `TLSv1.3`, you have turned off post-quantum key exchange on that server even if both ends of the connection use OpenSSL 3.5.
 
 Second, check the OpenSSL version and configuration your server uses.
 It needs OpenSSL 3.5 or later, as described in the previous section.
@@ -103,7 +102,7 @@ If you require hybrid key exchange, peers on replication connections and the clu
 
 Valkey versions without `tls-groups` leave the choice of groups to OpenSSL.
 On those versions, put `Groups = X25519MLKEM768` in an OpenSSL configuration file as shown below.
-Then start Valkey with `OPENSSL_CONF` pointing at that file.
+Then start Valkey with `OPENSSL_CONF` pointing at that file and `tls-protocols` set to TLS 1.3.
 Valkey loads the OpenSSL configuration at startup, so a change to the file takes effect when you restart Valkey.
 The file replaces your system OpenSSL configuration for the Valkey process, so copy in any settings you rely on from your distribution's `openssl.cnf`.
 
@@ -124,8 +123,6 @@ Groups = X25519MLKEM768
 OPENSSL_CONF=/path/to/openssl-pq.cnf valkey-server /path/to/valkey.conf
 ```
 
-Set `tls-protocols "TLSv1.3"` in `valkey.conf` as well, for the same TLS 1.2 reason.
-
 ## Testing your client configuration at runtime
 
 Because `tls-protocols` and `tls-groups` can be changed at runtime, you can test requiring hybrid key exchange on a live server and switch back if a client can't connect.
@@ -134,8 +131,6 @@ Start with one server and require the hybrid group:
 ```text
 CONFIG SET tls-protocols TLSv1.3 tls-groups X25519MLKEM768
 ```
-
-Open connections continue to work while new connections must negotiate the hybrid group.
 
 Valkey logs each time a client connection is refused with the client's information and address:
 
@@ -151,12 +146,15 @@ If these error lines start showing up, set the defaults back and use the address
 CONFIG SET tls-protocols "" tls-groups ""
 ```
 
-A client is only tested when it opens a new connection, so leave the setting in place long enough for your clients to reconnect.
-Once the log stays clean, make it permanent by adding `tls-protocols "TLSv1.3"` and `tls-groups X25519MLKEM768` to `valkey.conf`.
+A client only uses the key exchange when it opens a new connection, so leave the setting in place long enough for your clients to reconnect, or force them to reconnect with `CLIENT KILL`.
+Once you have updated the clients with no errors in the log, you should make the change permanent by adding `tls-protocols "TLSv1.3"` and `tls-groups X25519MLKEM768` to your `valkey.conf`.
 
 ## Performance cost of PQC
 
-In my OpenSSL 3.5 benchmark, a full TLS 1.3 handshake with hybrid key exchange took about 4% to 25% more server CPU time (40 to 60 microseconds) and exchanged about 2.3 KB more data.
+The server is technically doing more work, since it runs two key exchanges, X25519 and ML-KEM, instead of one, but the practical cost is small.
+To demonstrate this, I ran a simple OpenSSL 3.5 benchmark of full TLS 1.3 handshakes with two certificate types, RSA-2048 and ECDSA P-256, comparing X25519 alone against the hybrid key exchange.
+A full TLS 1.3 handshake with hybrid key exchange took about 4% to 25% more server CPU time (40 to 60 microseconds) and exchanged about 2.3 KB more data.
+
 The table shows server CPU time per handshake, with the client and server on the same host.
 
 | Instance                | Certificate | X25519  | X25519MLKEM768 | Added  | Increase |
@@ -166,11 +164,12 @@ The table shows server CPU time per handshake, with the client and server on the
 | c8g.2xlarge (Graviton4) | RSA-2048    | 1041 µs | 1082 µs        | +41 µs | +4%      |
 | c8g.2xlarge (Graviton4) | ECDSA P-256 | 218 µs  | 259 µs         | +41 µs | +19%     |
 
-The CPU time increase is during the starting handshake only and Valkey connections are typically long-lived, so the impact is minimal.
+The CPU time increase is during the client handshake only.
+Valkey connections are typically long-lived, so the impact should be minimal.
 
 ## What to do next
 
 You should confirm that all your Valkey servers negotiate `X25519MLKEM768` and allow TLS 1.3.
-Once your servers and clients are updated and verified, require hybrid key exchange on every server.
-The preferred method is to use `tls-groups` which shipped in Valkey 9.2.2, so get it from [/download/9.2](/download/9.2/).
-If you are running an older version, use the [`OPENSSL_CONF` method](#requiring-pqc-in-older-valkey-versions).
+Once your servers and clients are updated and verified, you should change your Valkey server configurations to require the secure algorithms.
+The best way to update your servers is to use `tls-groups`, which was released in Valkey 9.2.2, so download that release from [/download/9.2](/download/9.2/).
+If you are running an older version, use the [`OPENSSL_CONF` method](#requiring-pqc-in-older-valkey-versions) until you are able to upgrade.
