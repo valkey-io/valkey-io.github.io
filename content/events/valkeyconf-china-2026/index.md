@@ -48,7 +48,7 @@ All times are Beijing Time (CST). 所有时间均为北京时间。
 | 10:35–11:00 | Valkey 9.2 Path Hash × Tair: Inference Metadata Cache Acceleration<br>Valkey 9.2 Path Hash X Tair 推理元数据缓存加速 | Bodong Yang (Alibaba Cloud)<br>杨博东（阿里云） |
 | 11:00–11:10 | Tea Break |  |
 | 11:10–11:35 | Valkey Cluster Availability: Disk Failures, Split Votes & Message Corruption<br>Valkey 集群可用性：硬盘故障、选票瓜分与消息损坏 | Binbin Zhu (Tencent Cloud)<br>朱彬彬（腾讯云） |
-| 11:35–12:00 | Valkey Admin + KV Cache（TBD） | Rong Zhang (AWS) |
+| 11:35–12:00 | Valkey Admin and KV Caching: Cluster Observability and Shared Caching Layer for Large Model Inference<br>Valkey Admin 与 KV Caching：集群可观测性，以及大模型推理的共享缓存层 | Rong Zhang (AWS)<br>张蓉（AWS） |
 | 12:00–14:00 | Attendee Reception / Lunch Break |  |
 | 14:00–14:25 | Valkey Search: Vector Search for AI Applications<br>Valkey Search：面向 AI 应用的向量检索 | Yanqi Lv (Alibaba Cloud)<br>吕晏齐（阿里云） |
 | 14:25–14:50 | Performance Optimization Methodology for Valkey<br>Valkey 性能优化：方法与实践 | Lipeng Zhu (Intel) & Wangyang Guo (Intel)<br>朱立鹏（英特尔）& 郭汪洋（英特尔） |
