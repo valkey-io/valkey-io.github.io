@@ -1258,10 +1258,6 @@ aside {
 }
 
 .keyspace-2025 {
-  .styled-title {
-    background-image: url("/events/keyspace-2025/keyspace-nebula-new.jpg");
-    background-size: cover;
-  }
   .body {
     background-color: black;
   }
@@ -1278,6 +1274,25 @@ aside {
   td {
     border: 1px solid rgba(255, 255, 255, 0.5);
   }
+}
+
+.keyspace-2025 .styled-title {
+  background-image: url("/events/keyspace-2025/keyspace-nebula-new.jpg");
+  background-size: cover;
+}
+
+.valkeyconf-china-2026 .styled-title {
+  background-image: url("/events/valkeyconf-china-2026/valkeyconf-china-hero.png");
+  background-size: cover;
+  background-position: center;
+}
+
+.valkeyconf-china-2026 .event-single main img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 2rem 0;
 }
 
 .blog-single {

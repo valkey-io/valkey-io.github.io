@@ -9,12 +9,12 @@ inputs:
   path:
     description: The website checkout to build, relative to the workspace (e.g. website).
     required: true
-  drafts:
-    description: Include scheduled posts (draft = true). Only for checks, since deploying it would publish them early.
-    default: 'false'
   base-url:
     description: Overrides base_url in config.toml, for builds served somewhere other than valkey.io.
     default: ''
+  drafts:
+    description: Render posts marked draft = true, such as scheduled blog posts. Set to true only for previews and checks, since deploying it would publish them early.
+    default: 'false'
 
 runs:
   using: composite
@@ -77,7 +77,7 @@ runs:
         BUILD_DIR: ${{ inputs.path }}
         BUILD_ONLY: true
         BUILD_THEMES: false
-        BUILD_FLAGS: ${{ format('{0} {1}', inputs.drafts == 'true' && '--drafts' || '', inputs.base-url && format('--base-url {0}', inputs.base-url) || '') }}
+        BUILD_FLAGS: ${{ format('{0} {1}', inputs.base-url && format('--base-url {0}', inputs.base-url) || '', inputs.drafts == 'true' && '--drafts' || '') }}
 
     - name: Install Pagefind
       shell: bash

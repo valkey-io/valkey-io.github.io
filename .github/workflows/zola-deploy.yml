@@ -33,6 +33,8 @@ jobs:
           path: website
           # preview.yml deploys pull requests to this Netlify alias.
           base-url: ${{ github.event_name == 'pull_request' && format('https://pr-{0}--valkey-preview.netlify.app', github.event.pull_request.number) || '' }}
+          # Previews show scheduled posts before their date. Builds of main never do.
+          drafts: ${{ github.event_name == 'pull_request' }}
 
       - name: Record the PR number
         if: github.event_name == 'pull_request'
