@@ -157,6 +157,12 @@ function putExactTitleMatchesFirst(instance) {
 //
 // The Component UI has no option for this, so this wraps the button's private close handler,
 // handleModalClose in pagefind-modal-trigger.ts, and changes only the focus it does.
+//
+// Temporary: Pagefind has a fix in progress (https://github.com/Pagefind/pagefind/issues/1448,
+// https://github.com/Pagefind/pagefind/pull/1453). Once a Pagefind release includes it, upgrade to it
+// and remove this function and its call. Until then, if a Pagefind upgrade renames the handler, this
+// does nothing and the jump comes back. No check covers this, so close search from down a page to
+// test it.
 function keepScrollPositionOnClose(trigger) {
     const handleModalClose = trigger.handleModalClose;
     if (typeof handleModalClose !== 'function') return;
