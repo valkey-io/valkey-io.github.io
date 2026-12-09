@@ -36,6 +36,14 @@ import tomllib
 TIMEOUT_SECONDS = 180
 
 # Loads the site in a frame and searches through it as a visitor would.
+#
+# Depends on Pagefind's Component UI: the <pagefind-modal-trigger> element, which is the search
+# button, and PagefindComponents.getInstanceManager().getInstance(), on("results"),
+# triggerSearch() and each result's data(). These are all public and documented
+# (https://pagefind.app/docs/components/), and the Pagefind version is pinned in
+# .github/actions/build-site/action.yml, so they change only when someone upgrades Pagefind. If an
+# upgrade renames one, this check stops with an error saying it couldn't check, rather than
+# reporting a wrong ranking. To fix it, update the names here to match Pagefind's documentation.
 CHECK_PAGE = """<!DOCTYPE html>
 <iframe src="/"></iframe>
 <script>

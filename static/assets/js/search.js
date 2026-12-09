@@ -116,7 +116,9 @@ function addBreadcrumbsToResults(instance) {
 // titled its plural do.
 //
 // The Component UI has no public hook for changing results, so this wraps the search function of
-// its private Pagefind instance, which exists once the instance has loaded.
+// its private Pagefind instance, which exists once the instance has loaded. A Pagefind upgrade can
+// rename __load__ or __pagefind__. build/check-search-ranking.py fails if it does: without __load__
+// the site has no search button, and without __pagefind__ exact titles stop going first.
 function putExactTitleMatchesFirst(instance) {
     const load = instance.__load__.bind(instance);
     instance.__load__ = async function() {
