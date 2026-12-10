@@ -235,7 +235,6 @@ The main thread query adds the `user` and `system` time, because together they a
 
 ![Grafana dashboard of sample queries](grafana-dashboard.png)
 
-![[grafana-dashboard.png]]
 The sample expressions can also work as an alert rule. For example, `valkey_memory_used_bytes / valkey_memory_max_bytes > 0.9` for 5 minutes warns you before Valkey reaches maxmemory. Note that an outage shows as a flat line, not a gap. When a collector cannot reach Valkey, it continues to export the last values and an alert on missing data does not fire. This comes from the OpenTelemetry JavaScript SDK ([opentelemetry-js#4096](https://github.com/open-telemetry/opentelemetry-js/issues/4096)).
 
 This stack is a disposable local loop. Before you use it in production, add TLS, authentication, and persistence, and keep the ports on private networks.
