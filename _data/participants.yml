@@ -280,3 +280,12 @@
     Broadcom Inc. is a technology leader that designs, develops, and supplies semiconductors and infrastructure software for global organizations' complex, mission-critical needs. Broadcom combines long-term R&D investment with superb execution to deliver the best technology, at scale. Broadcom is a Delaware corporation headquartered in Palo Alto, CA. For more information, visit [www.broadcom.com](http://www.broadcom.com/).
   offering: >
     TrueSource by Broadcom offers an enterprise-ready, curated Valkey distribution backed by 24x7 expert support and self-service provisioning. Broadcom ensures your Valkey deployment remains hardened, fully supported, and continuously security-patched across both traditional infrastructure and modern container environments. [Learn more](https://www.broadcom.com/products/software/truesource).
+- name: Oreon IT
+  link: https://www.oreonit.com/valkey-migration-and-support/
+  image:
+    path: /img/oreon-it.svg
+    alt: Oreon IT logo
+  company: >
+    [Oreon IT](https://www.oreonit.com/) is a London cloud and DevOps consultancy working with small and medium companies on AWS, Google Cloud and Kubernetes.
+  offering: >
+    [Oreon IT](https://www.oreonit.com/valkey-migration-and-support/) migrates self-managed Redis and ElastiCache for Redis OSS to Valkey, and runs Valkey on AWS, Google Cloud and Kubernetes for its customers.
