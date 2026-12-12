@@ -109,9 +109,6 @@ On the primary, `INFO replication` appends three fields to the line for each com
 
 Divide `repl_compressed_bytes` by `repl_uncompressed_bytes` to see your ratio: 0.48, for example, means the replica received 48% of the original bytes.
 
-TLS won't compress replication for you.
-TLS 1.3 has no compression, and Valkey turns it off for older versions because of the [CRIME](https://en.wikipedia.org/wiki/CRIME) attack.
-
 I'd start with LZ4.
 It's the balanced option: half the bytes for very little CPU.
 If you want fewer bytes and your machines have CPU to spare, Valkey 9.2 also supports Zstandard (`zstd`).
