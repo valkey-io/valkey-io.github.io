@@ -7,7 +7,7 @@ authors= ["nitaicaro"]
 blog_type = ["Technical Deep Dive"]
 [extra]
 featured = true
-featured_image = "/assets/media/featured/random-03.webp"
+featured_image = "/blog/forkless-save-and-full-sync/hero.webp"
 +++
 
 Valkey spends most of its life in steady state: answering reads and writes as fast as it can.
