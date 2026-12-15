@@ -8,6 +8,7 @@ blog_type = ["Technical Deep Dive"]
 [extra]
 featured = true
 featured_image = "/blog/forkless-save-and-full-sync/hero.webp"
+og_image = "/blog/forkless-save-and-full-sync/og.png"
 +++
 
 Valkey spends most of its life in steady state: answering reads and writes as fast as it can.
