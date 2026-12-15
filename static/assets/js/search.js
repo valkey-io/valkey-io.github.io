@@ -280,7 +280,11 @@ async function probeIndexVersion(bundlePath) {
         const entry = await (await fetch(bundlePath + 'pagefind-entry.json?ts=' + Date.now(), { signal })).json();
         const language = Object.values(entry.languages)[0];
         const meta = await fetch(bundlePath + 'pagefind.' + language.hash + '.pf_meta', { signal });
-        return meta.ok ? entry.version.split('.').slice(0, 2).join('.') : null;
+        if (!meta.ok) return null;
+        // fetch() returns once the headers arrive, so read the body too: Pagefind waits for all of
+        // it before any search can finish, so one that stalls would block every search.
+        await meta.arrayBuffer();
+        return entry.version.split('.').slice(0, 2).join('.');
     } catch {
         return null;
     }
