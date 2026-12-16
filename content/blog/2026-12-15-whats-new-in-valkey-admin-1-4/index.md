@@ -2,6 +2,7 @@
 title = "Beyond the UI: MCP and OpenTelemetry in Valkey Admin 1.4"
 description = "Valkey Admin 1.4 adds a read-only MCP server, so AI assistants such as Claude Code, Cursor, Codex and Kiro can ask it for server info, big keys and hot keys. It also exports the memory, keyspace and CPU metrics behind its charts over OpenTelemetry."
 date = 2026-12-21
+draft = true
 authors = ["bblan0803", "argusli", "nassery318"]
 
 [taxonomies]
