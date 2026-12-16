@@ -27,6 +27,8 @@ Blog post pull requests without an approved proposal are closed with a link to t
 
 Write your blog post in markdown.
 Generally, you’ll be better off sticking to headings, links, paragraphs and code blocks (there is no prohibition of using other markdown features though).
+Don't use inline HTML tags.
+If you need a layout markdown can't express, such as two images side by side, it needs a component in [`templates/components.html`](templates/components.html), like the `youtube` component in rule 14, that your post calls instead.
 
 ### What to write about
 
