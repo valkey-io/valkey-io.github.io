@@ -59,7 +59,7 @@
   <!-- Decision 2 -->
   <polygon class="dec" points="200,480 355,530 200,580 45,530"/>
   <text x="200" y="521">Every 4 events:</text>
-  <text x="200" y="540">elapsed &gt; 1 ms?</text>
+  <text x="200" y="540">elapsed &gt; 2 ms?</text>
 
   <!-- Yes -> preempt -->
   <path class="edge" d="M355,530 H438" marker-end="url(#a)"/>

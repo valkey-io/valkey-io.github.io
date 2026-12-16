@@ -13,26 +13,24 @@ featured = true
 featured_image = "/assets/media/featured/random-03.webp"
 +++
 
-When your Valkey nodes are overwhelmed with client requests, the problem isn't just slower responses.
-Cluster heartbeats and replication traffic also need CPU time to be processed, and monitoring tools may struggle to connect when the server reaches its client connection limit.
-
-That can make an already difficult situation worse, where a healthy node may be marked as failed, triggering an unnecessary failover, while operators struggle to diagnose what is going on.
+When your Valkey nodes are overwhelmed with client requests, responses slow down, and two other things suffer with them.
+Cluster heartbeats and replication traffic need CPU time too, and monitoring tools may not be able to connect once the server reaches its client connection limit.
+A healthy node can then be marked as failed and trigger a failover nobody needed, while operators can't get in to see what is going on.
 
 Up to Valkey 9.1, the event loop treated every connection the same way.
 Valkey 9.2 adds Quality of Service (QoS) in two parts.
-The first works without any configuration: cluster bus, replication and slot migration connections are processed **ahead** of client traffic.
+The first works without any configuration: cluster bus, replication and slot migration connections are processed ahead of client traffic.
 The second is opt-in: you reserve connection slots for the subnets your operators and monitoring connect from.
-
-Let's see how to configure both features, verify their behavior, and understand their limitations.
 
 ## What Valkey 9.2 prioritizes automatically
 
-Valkey 9.2 ensures that the connections that keep the cluster healthy are marked as high priority, and their events are handled **before** client commands.
-Connections such as outbound cluster bus, replication and slot migration are marked when Valkey creates them, while inbound ones are promoted when a replica sends [`SYNC`](https://valkey.io/commands/sync/) or [`PSYNC`](https://valkey.io/commands/psync/), or a slot import starts.
+Valkey 9.2 marks the connections that keep the cluster healthy as high priority and handles their events before client commands.
+Outbound cluster bus, replication and slot migration connections are marked when Valkey creates them.
+Inbound ones are promoted when a replica sends [`SYNC`](https://valkey.io/commands/sync/) or [`PSYNC`](https://valkey.io/commands/psync/), or when a slot import starts.
 Every other client connection stays at normal priority.
 
-The high-priority sockets are kept in a second polling set; it's a separate `epoll` instance on Linux or `kqueue` on macOS and BSD.
-That second set is registered **inside** the main one, so traffic on any priority socket still wakes the event loop.
+The high-priority sockets are kept in a second polling set, a separate `epoll` instance on Linux or `kqueue` on macOS and BSD.
+That set is registered inside the main one, so traffic on any priority socket still wakes the event loop.
 
 ![Event loop processing order with priority events](/assets/media/pictures/event-loop-flow.svg)
 
@@ -53,10 +51,10 @@ for (j = 0; j < numevents; j++) {
 }
 ```
 
-Priority events are executed before any client event.
-While Valkey works through a batch of client events, it checks every fourth event whether `priority-preemptive-poll-interval-us` (2000 µs by default) has passed, and if so, then it drains the priority set again.
-Setting `priority-preemptive-poll-interval-us` to `0` turns off the mid-batch check; however priority events are **still** drained first on every cycle.
-On builds that use `select` or `evport`, Valkey cannot nest polling sets, so it runs without prioritization and logs the following line at startup:
+Each cycle drains the priority events before any client event.
+While Valkey works through a batch of client events, it checks every fourth event whether `priority-preemptive-poll-interval-us` (2000 µs by default) has passed, and if it has, drains the priority set again.
+Setting `priority-preemptive-poll-interval-us` to `0` turns off the mid-batch check, but priority events are still drained first on every cycle.
+On builds that use `select` or `evport`, Valkey cannot nest polling sets, so it runs without prioritization and logs this line at startup:
 
 ```text
 QoS event prioritization not supported on <backend> multiplexer, falling back to standard event processing
@@ -65,7 +63,7 @@ QoS event prioritization not supported on <backend> multiplexer, falling back to
 ### Check it on your nodes
 
 Replication links are client connections, so they show up in [`CLIENT LIST`](https://valkey.io/commands/client-list/) with the new `H` flag.
-The following examples are from a 6-node cluster running on Valkey 9.2.0-rc1 in Docker, with 3 primaries, 3 replicas, all on `epoll`.
+The following examples come from a 6-node cluster (3 primaries, 3 replicas) running Valkey 9.2.0-rc1 in Docker on `epoll`.
 On a primary with one replica:
 
 ```shell
@@ -77,7 +75,7 @@ id=5 addr=127.0.0.1:38888 laddr=127.0.0.1:6371 fd=23 name= age=43 idle=0 flags=S
 ```
 
 Cluster bus links aren't clients, so they don't appear in `CLIENT LIST`.
-To see if priority events are being processed, watch the new event loop fields using the [`INFO`](https://valkey.io/commands/info/) command:
+To see whether priority events are being processed, watch the new event loop fields in [`INFO`](https://valkey.io/commands/info/):
 
 ```shell
 valkey-cli INFO stats | grep eventloop_priority
@@ -98,25 +96,21 @@ eventloop_priority_duration_max:185
 eventloop_priority_cmd_per_cycle_max:1
 ```
 
-In the above examples, the counters move even with no client traffic, because cluster bus heartbeats still need to go through the priority set.
-The above event loop fields mean the following:
-
-- `eventloop_priority_cycles` counts how many times Valkey drained priority events,
-- `eventloop_priority_duration_sum` is the total time it spent doing so in microseconds,
-- `eventloop_priority_duration_cmd_sum` is the time spent running commands from priority clients, in microseconds, and
-- `INFO debug` adds the longest single drain and the most commands processed in one drain.
+These counters move even with no client traffic, because cluster bus heartbeats go through the priority set.
+`eventloop_priority_cycles` counts how many times Valkey drained priority events, and `eventloop_priority_duration_sum` is the total time it spent doing so, in microseconds.
+`eventloop_priority_duration_cmd_sum` is the time spent running commands from priority clients, also in microseconds.
+`INFO debug` adds the longest single drain and the most commands processed in one drain.
 
 ## Reserving connection slots for operators
 
-While prioritizing heartbeats is useful, it doesn't really help your monitoring agent if the node refuses its connection.
-`maxclients` applies to **everyone**, so when application clients fill it, operators are locked out with them.
+Prioritizing heartbeats doesn't help your monitoring agent if the node refuses its connection.
+`maxclients` applies to every client, so when application clients fill it, operators are locked out with them.
 
-The second part of Valkey 9.2's improvements focuses on adding two configs for this:
+Valkey 9.2 adds two configs for this.
+`priority-subnets` lists the IP addresses or Classless Inter-Domain Routing (CIDR) subnets your admin connections come from.
+`maxclients-reserved` sets how many slots inside `maxclients` are reserved for them.
 
-- `priority-subnets` lists the IP addresses or Classless Inter-Domain Routing (CIDR) subnets your admin connections come from, and
-- `maxclients-reserved` sets how many slots inside `maxclients` are reserved for them.
-
-Valkey now checks the source IP of every new connection against `priority-subnets` before it creates a client.
+Valkey checks the source IP of every new connection against `priority-subnets` before it creates a client.
 The check happens in [`hasMaxClientsLimitReached()`](https://github.com/valkey-io/valkey/blob/9.2.0-rc1/src/networking.c#L2043-L2065), simplified here:
 
 ```c
@@ -131,9 +125,9 @@ if (maxclients_reserved > 0 && priority_subnets_count > 0) {
 return false;
 ```
 
-With this improvement, normal clients can use at most `maxclients` minus `maxclients-reserved` slots, while clients from `priority-subnets` can connect up to `maxclients`.
-The reservation only takes effect when both configurations are set.
-It is a minimum for admin connections though, not a cap: if admin connections go past it and fill the node, normal clients are refused by the hard limit.
+Normal clients can use at most `maxclients` minus `maxclients-reserved` slots, while clients from `priority-subnets` can connect up to `maxclients`.
+The reservation only takes effect when both configs are set.
+It is a minimum for admin connections, not a cap: if admin connections go past it and fill the node, normal clients are refused by the hard limit.
 Clients from `priority-subnets` also get the event loop priority from the previous section, so list only operator and monitoring hosts there, not application servers.
 
 In `valkey.conf`:
@@ -149,8 +143,8 @@ Raising `maxclients-reserved` doesn't disconnect anyone; new normal clients are 
 
 ### Try the reservation on one machine
 
-To try this reservation you need two source addresses: one in `priority-subnets` and one outside it.
-On a Linux test machine, you can use loopback as the admin address and the machine’s LAN address as the application one.
+You need two source addresses: one in `priority-subnets` and one outside it.
+On a Linux test machine, you can use loopback as the admin address and the machine's LAN address as the application one.
 Start a node with six slots and reserve two:
 
 ```shell
@@ -159,7 +153,7 @@ valkey-server --port 6379 --protected-mode no --daemonize yes \
 LAN_IP=$(hostname -I | awk '{print $1}')
 ```
 
-`--protected-mode no` lets the LAN address connect without a password, **so use it only on a test machine**.
+`--protected-mode no` lets the LAN address connect without a password, so use it only on a test machine.
 Fill the four normal slots with blocking clients, then try a fifth:
 
 ```shell
@@ -191,7 +185,7 @@ rejected_connections:1
 rejected_priority_connections:0
 ```
 
-In the above example, `rejected_priority_connections` only counts admin connections refused by the hard `maxclients` limit, so it stays 0 here.
+`rejected_priority_connections` only counts admin connections refused by the hard `maxclients` limit, so it stays at 0 here.
 
 This work was written by [Satheesha Gowda](https://github.com/satheeshaGowda) and [Jim Brunner](https://github.com/JimB123).
 
