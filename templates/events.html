@@ -29,12 +29,12 @@ document.addEventListener('DOMContentLoaded', function() {
   var events = [
     {% for page in section.pages %}
     {
-      title: {{ page.title | json_encode() | safe }},
+      title: {{ page.title | json_encode() | replace(from="<", to="\\u003c") | safe }},
       date: "{{ page.date | date(format='%Y-%m-%d') }}",
-      type: {{ page.extra.event_type | default(value='first-party') | json_encode() | safe }},
-      location: {{ page.extra.location | default(value='') | json_encode() | safe }},
-      locationUrl: {{ page.extra.location_url | default(value='') | json_encode() | safe }},
-      url: {% if page.extra.external_url %}{{ page.extra.external_url | json_encode() | safe }}{% else %}{{ page.permalink | json_encode() | safe }}{% endif %}
+      type: {{ page.extra.event_type | default(value='first-party') | json_encode() | replace(from="<", to="\\u003c") | safe }},
+      location: {{ page.extra.location | default(value='') | json_encode() | replace(from="<", to="\\u003c") | safe }},
+      locationUrl: {{ page.extra.location_url | default(value='') | json_encode() | replace(from="<", to="\\u003c") | safe }},
+      url: {% if page.extra.external_url %}{{ page.extra.external_url | json_encode() | replace(from="<", to="\\u003c") | safe }}{% else %}{{ page.permalink | json_encode() | replace(from="<", to="\\u003c") | safe }}{% endif %}
     }{% if not loop.last %},{% endif %}
     {% endfor %}
   ];
