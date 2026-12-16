@@ -12,6 +12,7 @@ extra:
             id: "valkey/valkey"
             tags:
 {tags}
+{linux_packages}
     packages: []
 
     artifacts:
