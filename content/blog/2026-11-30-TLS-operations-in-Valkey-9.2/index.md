@@ -3,6 +3,7 @@ title = "Managing TLS certificates in Valkey 9.1 and 9.2"
 date = 2026-12-17
 description = "A renewed certificate on disk doesn't help if the server never loads it. Valkey 9.1 and 9.2 can reload certificates automatically, report their expiry, authenticate clients by SAN URI, and serve a second certificate."
 authors = ["dragosandriciuc","pkhartsk"]
+draft = true
 [taxonomies]
 blog_type = ["How-to"]
  
@@ -10,7 +11,7 @@ blog_type = ["How-to"]
 featured = false
 featured_image = "/assets/media/featured/random-02.webp"
 +++
- 
+
 Imagine you're hired as a new operator and your first task is to run a Valkey deployment that already uses TLS.
 On your first day, the clients start getting TLS handshake failures because the server certificate expired overnight.
 The renewed certificate is already on disk, but Valkey is still serving the old one, and nobody was tracking the expiry date.
@@ -81,7 +82,9 @@ tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
 
 Valkey checks certificate files using SHA-256 fingerprints, so a certificate file triggers a reload only when its contents change.
 For `tls-ca-cert-file`, only the first certificate in the file is fingerprinted.
-As a result, appending a new root certificate to rotate a CA won't trigger a reload until [valkey-io/valkey#4998](https://github.com/valkey-io/valkey/issues/4998) lands.
+Before [valkey-io/valkey#4998](https://github.com/valkey-io/valkey/pull/4998), only the first certificate in a file was fingerprinted.
+As a result, appending a new root certificate to `tls-ca-cert-file` to rotate a CA, or a new intermediate to a `tls-cert-file` chain, didn't trigger a reload.
+With the fix, Valkey fingerprints every certificate in the file, so any change triggers a reload. Check your version's release notes to confirm it includes this fix.
 Key files on the other hand are checked using their index node (inode) and modification time.
 When Valkey detects a change, it loads the new files on a background thread, and the main thread switches to them only after they're loaded successfully.
 
@@ -205,7 +208,11 @@ Where:
 
 The handshake picks the certificate from the signature algorithms both sides support, and `tls-prefer-server-ciphers` (default `no`) decides whose preference order wins.
 
-2. A client built with OpenSSL 3.5.4 gets the ML-DSA certificate:
+2. Restart Valkey to load the new configuration.
+   Automatic reload watches only the files that are already configured, so a running server keeps serving the RSA certificate alone until you restart it.
+   To apply the change without a restart, set the four options with the `CONFIG SET` command instead.
+
+3. A client built with OpenSSL 3.5.4 gets the ML-DSA certificate:
 
 ```bash
 openssl s_client -connect 127.0.0.1:6379 -CAfile ca.crt </dev/null 2>&1 | grep -E '^subject=|Peer signature type'
