@@ -1,7 +1,7 @@
 +++
 title = "Keeping Valkey 9.2 Responsive Under Heavy Load"
 date = 2026-11-30
-description = "Valkey 9.2 processes cluster heartbeats and replication ahead of client commands. You can also reserve connection slots for your own admin connections, so you can still connect when maxclients is reached."
+description = "Valkey 9.2 processes cluster heartbeats and replication ahead of client commands. You can also reserve connection slots for your own admin connections, so you can still connect when normal clients reach their limit, as long as the server remains below maxclients."
 authors = ["dragosandriciuc", "satheeshagowda"]
 draft = true
 
@@ -158,6 +158,7 @@ Fill the four normal slots with blocking clients, then try a fifth:
 
 ```shell
 for i in 1 2 3 4; do valkey-cli -h "$LAN_IP" BLPOP demo 0 & done
+until [ "$(valkey-cli -h 127.0.0.1 INFO clients | awk -F: '/^blocked_clients:/ {gsub(/\r/, "", $2); print $2}')" -ge 4 ]; do sleep 0.1; done
 valkey-cli -h "$LAN_IP" PING
 ```
 
