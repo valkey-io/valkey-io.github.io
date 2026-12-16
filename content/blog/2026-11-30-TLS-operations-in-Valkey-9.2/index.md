@@ -1,6 +1,6 @@
 +++
 title = "Managing TLS certificates in Valkey 9.1 and 9.2"
-date = 2026-12-14
+date = 2026-12-17
 description = "A renewed certificate on disk doesn't help if the server never loads it. Valkey 9.1 and 9.2 can reload certificates automatically, report their expiry, authenticate clients by SAN URI, and serve a second certificate."
 authors = ["dragosandriciuc","pkhartsk"]
 [taxonomies]
@@ -17,6 +17,7 @@ The renewed certificate is already on disk, but Valkey is still serving the old 
 Before Valkey 9.1, you had to fix this by hand by running the `CONFIG SET tls-cert-file` command to make the server load the files again, or restart it.
 
 With Valkey 9.1 and 9.2, four TLS improvements are brought in: automatic certificate reload, certificate expiry reporting, client authentication by certificate URI, and the ability to add a second server certificate.
+These improvements were built by [Yang Zhao](https://github.com/yang-z-o), [Yiwen Zhang](https://github.com/YiwenZhang12), and [Petr Khartskhaev](https://github.com/pkhartsk).
 This post shows how you can use each one of these options.
 If you haven't set up TLS yet, start by reading the [TLS documentation](https://valkey.io/topics/tls/).
 The following examples ran on Valkey 9.2.1 built with OpenSSL 3.5.4.
