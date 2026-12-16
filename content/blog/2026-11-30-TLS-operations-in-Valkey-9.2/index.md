@@ -81,10 +81,10 @@ tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
 ```
 
 Valkey checks certificate files using SHA-256 fingerprints, so a certificate file triggers a reload only when its contents change.
-For `tls-ca-cert-file`, only the first certificate in the file is fingerprinted.
 Before [valkey-io/valkey#4998](https://github.com/valkey-io/valkey/pull/4998), only the first certificate in a file was fingerprinted.
-As a result, appending a new root certificate to `tls-ca-cert-file` to rotate a CA, or a new intermediate to a `tls-cert-file` chain, didn't trigger a reload.
-With the fix, Valkey fingerprints every certificate in the file, so any change triggers a reload. Check your version's release notes to confirm it includes this fix.
+As a result, appending a new root certificate to `tls-ca-cert-file` to rotate a CA, or a new intermediate to a `tls-cert-file` chain, didn't trigger a reload in versions without the fix.
+With the fix, Valkey fingerprints every certificate in the file, so any change triggers a reload.
+Check your version's release notes to confirm it includes this fix.
 Key files on the other hand are checked using their index node (inode) and modification time.
 When Valkey detects a change, it loads the new files on a background thread, and the main thread switches to them only after they're loaded successfully.
 
@@ -179,7 +179,7 @@ However, if no URI in the certificate matches an enabled user, then the handshak
 Valkey then counts these in `acl_access_denied_tls_cert` under `INFO stats` and logs `TLS: No matching user found in certificate SAN URI fields` at the `verbose` level.
 You can disable the `default` user by using the `ACL SETUSER default off` command, to make sure that an unmatched certificate gets no access.
 The same client then gets a `NOAUTH Authentication required` error.
-And this also applies to clients that don't present certificates.
+This also applies to clients that don't present certificates.
 
 You must create a user with administrative access before you do this, because connections that don't authenticate, including the `valkey-cli` commands in this post, get the same error.
 
@@ -239,7 +239,7 @@ tls_server_alt_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
 tls_server_alt_cert_expires_in_seconds:7775985
 ```
 
-And automatic reload watches the alternate files too, so you can renew each certificate on its own schedule.
+Automatic reload watches the alternate files too, so you can renew each certificate on its own schedule.
 You can also add `tls_server_alt_cert_expires_in_seconds` to the same monitoring as the main certificate.
 
 ## Try it on your own certificates
