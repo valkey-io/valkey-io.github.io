@@ -94,7 +94,8 @@ OK
 
 Each entry names the key, the database it was accessed in, and its estimated accesses per second, sorted highest first [^3].
 
-Tracking is per database, so the same key name in two databases occupies two slots and can appear twice.
+A node keeps one summary of `hotkeys-top-k` slots, and an entry is identified by key name and database together.
+Every database on the node therefore competes for the same slots, and one key name used in two databases occupies two of them and can appear twice in the reply.
 Detection is per node, so you query each node and combine the answers yourself — replicas included.
 The server does not count the replication stream, so a read-hot key served by replicas shows up on those replicas, while writes show up on the primary.
 
@@ -186,8 +187,9 @@ Memory is independent of keyspace size, which is the point of the design, but it
 **Reads and writes share one summary**, so a write-hot key and a read-hot key look identical in the reply.
 Aggregating across a cluster belongs in tooling above the server.
 
-**Statistics do not follow a key that changes identity.** An entry is tracked by key name and database, so after [`RENAME`](https://valkey.io/commands/rename/), [`MOVE`](https://valkey.io/commands/move/) or [`SWAPDB`](https://valkey.io/commands/swapdb/) the accumulated counts stay under the previous name or database.
-Those commands are not usually high-frequency, and the stale entry stops accruing hits immediately and ages out with its window, though `HOTKEYS GET` can report the old identity until that window has rotated away.
+**Statistics do not follow a key that changes identity.** An entry is identified by key name and database, so after [`RENAME`](https://valkey.io/commands/rename/), [`MOVE`](https://valkey.io/commands/move/) or [`SWAPDB`](https://valkey.io/commands/swapdb/) the accumulated counts stay under the previous name or database.
+The old entry stops collecting the renamed key's traffic, but it does not necessarily stop growing: a lookup counts whether or not the key exists, so clients that keep asking for the old name keep feeding it.
+It clears with the windows rather than at the moment of the change — an entry in the live window becomes visible when that window freezes and is discarded one rotation later, so `HOTKEYS GET` can report the old identity for up to about two windows.
 
 ## Try it
 
