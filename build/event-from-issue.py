@@ -56,14 +56,22 @@ EVENT_TIME = "01:01:01"
 
 
 def parse_form(body):
-    """Return {heading: value} for the `### Heading` sections of an issue form."""
+    """Return ({heading: value}, [duplicate headings]) for the `### Heading` sections of an issue form.
+
+    A heading that appears more than once is ambiguous (for example a `### Event URL`
+    line typed into the notes field), so it is reported instead of picking one value.
+    """
     fields = {}
+    duplicates = []
     parts = re.split(r"^###[ \t]+(.+?)[ \t]*$", body.replace("\r\n", "\n"), flags=re.M)
     # parts = [preamble, heading1, value1, heading2, value2, ...]
     for heading, value in zip(parts[1::2], parts[2::2]):
+        heading = heading.strip()
+        if heading in fields and heading not in duplicates:
+            duplicates.append(heading)
         value = value.strip()
-        fields[heading.strip()] = "" if value == NO_RESPONSE else value
-    return fields
+        fields[heading] = "" if value == NO_RESPONSE else value
+    return fields, duplicates
 
 
 def clean_line(value):
@@ -80,8 +88,18 @@ def validate_url(value, field, errors, required):
     if len(value) > MAX_URL or any(ch.isspace() for ch in value):
         errors.append(f"**{field}** must be a single URL of at most {MAX_URL} characters.")
         return ""
-    parsed = urllib.parse.urlsplit(value)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+    # Category "C" covers control (including U+007F), format, and other invisible characters.
+    if any(unicodedata.category(ch)[0] == "C" for ch in value):
+        errors.append(f"**{field}** must not contain control or invisible characters.")
+        return ""
+    try:
+        parsed = urllib.parse.urlsplit(value)
+        hostname = parsed.hostname
+    except ValueError:
+        # For example an unbalanced IPv6 bracket such as `https://[example.com`.
+        errors.append(f"**{field}** is not a valid URL.")
+        return ""
+    if parsed.scheme not in ("http", "https") or not hostname:
         errors.append(f"**{field}** must be an http or https URL.")
         return ""
     return value
@@ -110,8 +128,12 @@ def toml_string(value):
     return json.dumps(value, ensure_ascii=False)
 
 
-def build_event(fields, issue_number, events_dir):
-    errors = []
+def build_event(fields, issue_number, events_dir, duplicates=()):
+    errors = [
+        f"The **{heading}** heading appears more than once. Keep only the form's own "
+        f"`### {heading}` section, for example by rewording it in the notes."
+        for heading in duplicates
+    ]
 
     title = clean_line(fields.get(FIELD_NAME, ""))
     if not title:
@@ -205,7 +227,8 @@ def main():
         sys.exit(f"{events_dir} is not the events section; run this from the repository root.")
 
     body = pathlib.Path(body_file).read_text(encoding="utf-8")
-    event, errors = build_event(parse_form(body), issue_number, events_dir)
+    fields, duplicates = parse_form(body)
+    event, errors = build_event(fields, issue_number, events_dir, duplicates)
 
     if errors:
         for error in errors:

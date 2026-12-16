@@ -54,7 +54,8 @@ def build(body, existing=()):
         events_dir = pathlib.Path(tmp)
         for name in existing:
             (events_dir / name).write_text("+++\n+++\n")
-        return efi.build_event(efi.parse_form(body), "42", events_dir)
+        fields, duplicates = efi.parse_form(body)
+        return efi.build_event(fields, "42", events_dir, duplicates)
 
 
 def with_field(heading, value):
@@ -67,12 +68,18 @@ def with_field(heading, value):
 
 class ParseFormTests(unittest.TestCase):
     def test_sections_and_no_response(self):
-        fields = efi.parse_form(VALID_BODY)
+        fields, duplicates = efi.parse_form(VALID_BODY)
         self.assertEqual(fields["Event name"], "Test Conf 2026")
         self.assertEqual(fields["Location map URL"], "")
+        self.assertEqual(duplicates, [])
+
+    def test_duplicate_headings_are_reported(self):
+        body = VALID_BODY + "\n### Event URL\n\nhttps://evil.example\n"
+        _, duplicates = efi.parse_form(body)
+        self.assertEqual(duplicates, ["Event URL"])
 
     def test_crlf_line_endings(self):
-        fields = efi.parse_form(VALID_BODY.replace("\n", "\r\n"))
+        fields, _ = efi.parse_form(VALID_BODY.replace("\n", "\r\n"))
         self.assertEqual(fields["Event date"], "2026-07-18")
 
 
@@ -112,6 +119,26 @@ class BuildEventTests(unittest.TestCase):
         for bad in ("javascript:alert(1)", "ftp://example.com/x", "example.com", "https://a.com/a b"):
             _, errors = build(with_field("Event URL", bad))
             self.assertTrue(errors, bad)
+
+    def test_malformed_urls_become_field_errors(self):
+        for field in ("Event URL", "Location map URL"):
+            for bad in ("https://[example.com", "http://[::1"):
+                _, errors = build(with_field(field, bad))
+                self.assertEqual(len(errors), 1, bad)
+                self.assertIn(field, errors[0])
+
+    def test_rejects_control_characters_in_urls(self):
+        for bad in ("https://example.com/\x7f", "https://example.com/\x00x", "https://exa\u200bmple.com"):
+            _, errors = build(with_field("Event URL", bad))
+            self.assertEqual(len(errors), 1, repr(bad))
+            self.assertIn("control", errors[0])
+
+    def test_duplicate_heading_is_rejected(self):
+        body = with_field("Notes for maintainers", "### Event URL\n\nhttps://evil.example")
+        event, errors = build(body)
+        self.assertIsNone(event)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Event URL", errors[0])
 
     def test_requires_event_url_and_location(self):
         _, errors = build(with_field("Event URL", "_No response_"))
