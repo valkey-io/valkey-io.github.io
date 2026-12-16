@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 840" width="760" height="840" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+  <style>
+    :root { --bg:#ffffff; --fg:#1f2328; --line:#57606a; --box:#f6f8fa; --boxs:#d0d7de; --hi:#fff1e5; --his:#d4a373; --dec:#ddf4ff; --decs:#54aeff; --term:#dafbe1; --terms:#4ac26b; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#0d1117; --fg:#e6edf3; --line:#8b949e; --box:#161b22; --boxs:#30363d; --hi:#2d1f12; --his:#bd7b3a; --dec:#0c2d4a; --decs:#388bfd; --term:#0f2e1b; --terms:#2ea043; }
+    }
+    .bg { fill: var(--bg); }
+    text { fill: var(--fg); text-anchor: middle; dominant-baseline: middle; }
+    .lbl { font-size: 13px; font-weight: 600; fill: var(--line); }
+    .edge { stroke: var(--line); stroke-width: 1.6; fill: none; }
+    .box { fill: var(--box); stroke: var(--boxs); stroke-width: 1.5; }
+    .hi { fill: var(--hi); stroke: var(--his); stroke-width: 1.5; }
+    .dec { fill: var(--dec); stroke: var(--decs); stroke-width: 1.5; }
+    .term { fill: var(--term); stroke: var(--terms); stroke-width: 1.5; }
+    .arrow { fill: var(--line); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path class="arrow" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <!-- Start -->
+  <rect class="term" x="250" y="20" width="260" height="46" rx="23"/>
+  <text x="380" y="43" font-weight="600">Main Event Loop Wake</text>
+  <path class="edge" d="M380,66 V103" marker-end="url(#a)"/>
+
+  <!-- Decision 1: priority events pending? -->
+  <polygon class="dec" points="380,105 540,155 380,205 220,155"/>
+  <text x="380" y="146">Did high-priority</text>
+  <text x="380" y="165">multiplexer fire?</text>
+
+  <!-- Yes -> drain, then into the client event loop -->
+  <path class="edge" d="M220,155 H200 V238" marker-end="url(#a)"/>
+  <text class="lbl" x="196" y="140">Yes</text>
+  <rect class="hi" x="80" y="240" width="240" height="60" rx="8"/>
+  <text x="200" y="261">Drain High-Priority</text>
+  <text x="200" y="280">Events Completely</text>
+  <path class="edge" d="M200,300 V380 H258" marker-end="url(#a)"/>
+
+  <!-- No -> straight into the same client event loop -->
+  <path class="edge" d="M540,155 H560 V390 H502" marker-end="url(#a)"/>
+  <text class="lbl" x="566" y="140">No</text>
+
+  <!-- Client event loop: one event per pass -->
+  <rect class="box" x="260" y="360" width="240" height="60" rx="8"/>
+  <text x="380" y="381">Process Next</text>
+  <text x="380" y="400">Client Event</text>
+  <path class="edge" d="M380,420 V468" marker-end="url(#a)"/>
+
+  <!-- Decision 2: preemptive check -->
+  <polygon class="dec" points="380,470 550,530 380,590 210,530"/>
+  <text x="380" y="521">Every 4 events:</text>
+  <text x="380" y="540">elapsed &gt; 2 ms?</text>
+
+  <!-- Yes -> preemptive drain, then back to the end-of-batch check -->
+  <path class="edge" d="M550,530 H578" marker-end="url(#a)"/>
+  <text class="lbl" x="564" y="516">Yes</text>
+  <rect class="hi" x="580" y="500" width="170" height="60" rx="8"/>
+  <text x="665" y="521">Preemptively Drain</text>
+  <text x="665" y="540">High-Priority Events</text>
+  <path class="edge" d="M665,560 V680 H542" marker-end="url(#a)"/>
+
+  <!-- No -> end-of-batch check -->
+  <path class="edge" d="M380,590 V638" marker-end="url(#a)"/>
+  <text class="lbl" x="398" y="614">No</text>
+
+  <!-- Decision 3: more client events in this batch? -->
+  <polygon class="dec" points="380,640 540,680 380,720 220,680"/>
+  <text x="380" y="671">More client events</text>
+  <text x="380" y="690">in this batch?</text>
+
+  <!-- Yes -> back to the next client event -->
+  <path class="edge" d="M220,680 H60 V405 H258" marker-end="url(#a)"/>
+  <text class="lbl" x="140" y="665">Yes</text>
+
+  <!-- No -> cycle complete -->
+  <path class="edge" d="M380,720 V768" marker-end="url(#a)"/>
+  <text class="lbl" x="398" y="744">No</text>
+  <rect class="term" x="250" y="770" width="260" height="50" rx="25"/>
+  <text x="380" y="795" font-weight="600">Complete Main Cycle</text>
+</svg>
