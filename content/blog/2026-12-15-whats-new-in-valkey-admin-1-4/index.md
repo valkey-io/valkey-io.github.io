@@ -9,6 +9,8 @@ blog_type = ["Announcements"]
 
 [extra]
 featured = false
+featured_image = "/blog/whats-new-in-valkey-admin-1-4/hero.webp"
+og_image = "/blog/whats-new-in-valkey-admin-1-4/og.webp"
 +++
 
 When one shard of your Valkey cluster runs out of memory, Valkey Admin shows you which keys fill it and how its memory grew, but you still leave the UI to find the code that writes those keys and to compare the growth with your application metrics.
