@@ -1,12 +1,12 @@
 +++
-title = "Managing TLS certificates in Valkey 9.1 and 9.2"
+title = "Managing TLS certificates in Valkey 9.2"
 date = 2026-12-17
-description = "A renewed certificate on disk doesn't help if the server never loads it. Valkey 9.1 and 9.2 can reload certificates automatically, report their expiry, authenticate clients by SAN URI, and serve a second certificate."
-authors = ["dragosandriciuc","pkhartsk"]
+description = "A renewed certificate on disk doesn't help if the server never loads it. Valkey 9.2 can reload certificates automatically, report their expiry, authenticate clients by SAN URI, and serve a second certificate."
+authors = ["dragosandriciuc","pkhartsk","yang-z-o"]
 draft = true
 [taxonomies]
 blog_type = ["How-to"]
- 
+
 [extra]
 featured = false
 featured_image = "/assets/media/featured/random-02.webp"
@@ -18,21 +18,16 @@ The renewed certificate is already on disk, but Valkey is still serving the old 
 Before Valkey 9.1, you had to fix this by hand by running the `CONFIG SET tls-cert-file` command to make the server load the files again, or restart it.
 
 With Valkey 9.1 and 9.2, four TLS improvements are brought in: automatic certificate reload, certificate expiry reporting, client authentication by certificate URI, and the ability to add a second server certificate.
-These improvements were built by [Yang Zhao](https://github.com/yang-z-o), [Yiwen Zhang](https://github.com/YiwenZhang12), and [Petr Khartskhaev](https://github.com/pkhartsk).
 This post shows how you can use each one of these options.
 If you haven't set up TLS yet, start by reading the [TLS documentation](https://valkey.io/topics/tls/).
-The following examples ran on Valkey 9.2.1 built with OpenSSL 3.5.4.
+The following examples ran on Valkey 9.2 built with OpenSSL 3.5.
 
 The certificates are test files generated with `openssl`: a certificate authority (`ca.crt`), an RSA server certificate that expires in one day (`server.crt`), a renewed version of it that is valid for 90 days (`server-renewed.crt`), a client certificate (`client.crt`), and an ML-DSA-65 server certificate (`server-mldsa.crt`).
 The renewed certificate reuses `server.key`, and the other certificates have their own `ca.key`, `client.key` and `server-mldsa.key`.
 
 ## Automatic certificate reloading
 
-You check and see that Valkey keeps using the certificate it loaded at startup.
-It's expecting you to explicitly reload the TLS materials.
-You can trigger a reload by running the `CONFIG SET tls-cert-file` command with the configured path, or by restarting the server, but this can be tedious and is prone to human error.
-
-Valkey 9.1 can now reload certificates [automatically](https://github.com/valkey-io/valkey/pull/3020), implemented by [Yang Zhao](https://github.com/yang-z-o).
+Valkey 9.1 can now reload certificates [automatically](https://github.com/valkey-io/valkey/pull/3020).
 This feature uses the newly added `tls-auto-reload-interval` option to check the provided certificate and key files on a schedule and reloads them when it notices a change.
 The feature is turned off by default (`0`), so make sure to set it to the number of seconds you need between checks.
 For instance, the example `valkey.conf` that ships with Valkey uses `86400` seconds or one day.
@@ -81,33 +76,21 @@ tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
 ```
 
 Valkey checks certificate files using SHA-256 fingerprints, so a certificate file triggers a reload only when its contents change.
-Before [valkey-io/valkey#4998](https://github.com/valkey-io/valkey/pull/4998), only the first certificate in a file was fingerprinted.
-As a result, appending a new root certificate to `tls-ca-cert-file` to rotate a CA, or a new intermediate to a `tls-cert-file` chain, didn't trigger a reload in versions without the fix.
-With the fix, Valkey fingerprints every certificate in the file, so any change triggers a reload.
-Check your version's release notes to confirm it includes this fix.
 Key files on the other hand are checked using their index node (inode) and modification time.
-When Valkey detects a change, it loads the new files on a background thread, and the main thread switches to them only after they're loaded successfully.
 
-Changes are only registered during the next check, so it can take up to `tls-auto-reload-interval` seconds to take effect.
 If you replace both the certificate and the key, make sure you deploy them at the same time.
 If Valkey checks the files after you replace one of them but before you replace the other, the reload fails with a key mismatch error, and Valkey keeps the current certificate until a later check finds a matching pair.
+If the new certificate has already expired, Valkey still loads it, and clients then fail certificate verification.
 
-However, the automatic reload feature helps only if a valid certificate actually is on the machine.
-If the new certificate has already expired, Valkey still loads it, and clients then fail certificate verification, so you need to check the validity of your certificates.
-Valkey 9.2.0 was the exception: it rejected an expired certificate, and 9.2.1 went back to loading it.
+## Monitoring certificate expiry
 
-## Checking certificate expiry
-
-Now that Valkey reloads a renewed certificate on its own, you need to monitor the certificate expiry so a certificate doesn't run out without anyone noticing.
+Now that Valkey reloads a renewed certificate on its own, you need to monitor the certificate expiry so a certificate doesn't expire without anyone noticing.
 Since Valkey 9.1, `INFO` [reports](https://github.com/valkey-io/valkey/pull/2913) the serial number and remaining validity of each configured TLS certificate, implemented by [Yiwen Zhang](https://github.com/YiwenZhang12).
 
 These fields are in their own `INFO tls` section though, which plain `INFO` doesn't show, so make sure to ask for it by name:
 
-```bash
-valkey-cli --tls --cacert ca.crt INFO tls
-```
-
 ```text
+127.0.0.1:6379> INFO tls
 # TLS
 tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
 tls_server_cert_expires_in_seconds:7775991
@@ -156,32 +139,34 @@ tls-auth-clients-user URI
 user urn:valkey:user:first on ~orders:* +@read +@write +acl|whoami
 ```
 
-Now the new user has no password, as `valkey.conf` recommends, so the certificate is the only way to authenticate.
-To apply the same change to a running server, use the `CONFIG SET tls-auth-clients-user URI` and `ACL SETUSER` commands, then use the `CONFIG REWRITE` command to save both to `valkey.conf`.
-If you are using an external ACL file, use the `ACL SAVE` command.
+Now the new user has no password, so the certificate is the only way to authenticate.
+To apply the same change to a running server, use the `CONFIG SET tls-auth-clients-user URI` and `ACL SETUSER` commands.
 
-2. After the server is restarted, connect with the client certificate:
+2. After the server is restarted, connect with the client certificate and check the user's access:
 
 ```bash
-valkey-cli --tls --cacert ca.crt --cert client.crt --key client.key ACL WHOAMI
+valkey-cli --tls --cacert ca.crt --cert client.crt --key client.key
 ```
 
 ```text
-urn:valkey:user:first
+127.0.0.1:6379> ACL WHOAMI
+"urn:valkey:user:first"
+127.0.0.1:6379> SET orders:1 pending
+OK
+127.0.0.1:6379> SET users:1 x
+(error) NOPERM No permissions to access a key
 ```
 
-Here the user's ACL rules apply as usual: `SET orders:1 pending` returns `OK`, and `SET users:1 x` returns `NOPERM No permissions to access a key`.
+The user's ACL rules apply as usual.
 When a certificate carries several URIs, Valkey checks them in the order they appear and uses the first one that matches an enabled user.
 
 Valkey first validates the client certificate against its trusted CA, and then uses the SAN URI to find the matching ACL user.
 
 However, if no URI in the certificate matches an enabled user, then the handshake still succeeds and the connection becomes the `default` user.
-Valkey then counts these in `acl_access_denied_tls_cert` under `INFO stats` and logs `TLS: No matching user found in certificate SAN URI fields` at the `verbose` level.
+Valkey counts these in `acl_access_denied_tls_cert` under `INFO stats`, so monitor that counter to catch clients whose certificates match no user.
 You can disable the `default` user by using the `ACL SETUSER default off` command, to make sure that an unmatched certificate gets no access.
 The same client then gets a `NOAUTH Authentication required` error.
 This also applies to clients that don't present certificates.
-
-You must create a user with administrative access before you do this, because connections that don't authenticate, including the `valkey-cli` commands in this post, get the same error.
 
 ## Serving a second certificate
 
@@ -203,14 +188,14 @@ tls-alt-key-file server.key
 Where:
 
 - `server.crt` and `server.key` are the renewed RSA certificate and its key from the first section.
-- `server-mldsa.crt` uses the ML-DSA-65 signature algorithm, and this example runs Valkey built against OpenSSL 3.5.4.
+- `server-mldsa.crt` uses the ML-DSA-65 signature algorithm, which needs Valkey built against OpenSSL 3.5 or later.
 - `tls-alt-cert-file` and `tls-alt-key-file` must be set together.
 
 The handshake picks the certificate from the signature algorithms both sides support, and `tls-prefer-server-ciphers` (default `no`) decides whose preference order wins.
 
 2. Restart Valkey to load the new configuration.
    Automatic reload watches only the files that are already configured, so a running server keeps serving the RSA certificate alone until you restart it.
-   To apply the change without a restart, set the four options with the `CONFIG SET` command instead.
+   To apply the change without a restart, set all four options in a single `CONFIG SET` command instead.
 
 3. A client built with OpenSSL 3.5.4 gets the ML-DSA certificate:
 
@@ -250,3 +235,5 @@ The [TLS documentation](https://valkey.io/topics/tls/) covers the rest of the TL
 
 If something behaves differently from what this post describes, open an issue in [valkey-io/valkey](https://github.com/valkey-io/valkey/issues) with your Valkey and OpenSSL versions.
 If you want to talk through your own certificate setup, ask in [Slack](https://valkey.io/slack) or start a thread in [GitHub Discussions](https://github.com/orgs/valkey-io/discussions).
+
+These improvements were built by [Yang Zhao](https://github.com/yang-z-o), [Yiwen Zhang](https://github.com/YiwenZhang12), and [Petr Khartskhaev](https://github.com/pkhartsk).
