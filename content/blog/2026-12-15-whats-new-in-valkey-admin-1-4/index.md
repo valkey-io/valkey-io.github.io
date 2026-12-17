@@ -85,7 +85,8 @@ The MCP server and OpenTelemetry export are both off by default, and in a Docker
 
 For the MCP server, set `VALKEY_ADMIN_MCP_ENABLED=true` and follow the [MCP page in the Valkey Admin docs](https://valkey-admin.valkey.io/features/mcp/), which also lists each tool's parameters.
 The MCP server takes no commands from the assistant, and it connects as a dedicated Valkey user that you create, so Valkey's ACL decides what it can read.
-If you use the [ACL rule from the docs](https://valkey-admin.valkey.io/features/mcp/#read-only-valkey-user), that user cannot write, but it can read every key, values included, even though the tools only return key names and metadata.
+If you use the [ACL rule from the docs](https://valkey-admin.valkey.io/features/mcp/#read-only-valkey-user), that user can see key names, types and sizes, but it cannot read values or write.
+It can still read the command log, and parts of values can appear there in the arguments of slow or large commands.
 Valkey Admin itself has no authentication, so keep port `8080` on loopback, as the [Docker example in the docs](https://valkey-admin.valkey.io/features/mcp/#enable-it-in-docker) does.
 
 For OpenTelemetry export, set two variables:
