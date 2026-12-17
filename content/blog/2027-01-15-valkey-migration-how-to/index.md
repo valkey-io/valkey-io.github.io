@@ -16,8 +16,10 @@ Your organization is upgrading its data infrastructure, and you are tasked with 
 Before the report can say how to move it, it has to answer two other questions.
 Can Valkey understand the server it's coming from?
 And does your data need to move at all?
-This post walks through both, using a source server Valkey 9.2.1 can talk to but can't read by default: its snapshots and replication both failed in my tests, and a key-by-key copy still moved every key.
+This post walks through both, using a source server Valkey 9.2.1 can talk to but can't read by default: its snapshots and replication both failed in my tests, and a key-by-key copy still moved every key in my test set.
 The second question is the one in the title, and it's easier to answer once you know what the first one costs.
+
+<!-- TODO: scope block (lab setup, 212 test keys, stress run size), add once the post is written -->
 
 ## Finding out what the two servers need to share
 
@@ -25,7 +27,7 @@ Let's start with the first question, because its answer decides how your data ca
 Moving data from one server to another is similar to holding a conversation.
 Both servers need to understand the same grammar, which is the protocol they speak.
 They also need to know a similar vocabulary, which is the commands your application calls.
-To move data the fastest way, both servers need to have the same alphabet, that is the format the source writes its snapshots in.
+To move the data by snapshot or replication, both servers need to have the same alphabet, that is the format the source writes its snapshots in.
 Think of the two servers as regional variants of one language: they understand each other when they talk, but one can't always read what the other has written.
 The examples and results of this post cover servers that speak the same protocol as Valkey, so the grammar is shared by both servers.
 The vocabulary and the alphabet are where they differ.
@@ -33,17 +35,17 @@ The vocabulary and the alphabet are where they differ.
 ### Grammar: can the servers talk?
 
 Valkey speaks RESP (REdis Serialization Protocol), and so does every source server this post covers.
-If the two servers can talk the same language, you can copy the data key by key, whatever format the source writes to disk.
+If the two servers can talk the same language this means you can copy the data key by key, whatever format the source writes to disk.
 This is called a logical copy. <!--to link to logical copy in docs-->
 It asks the source for its keys with [`SCAN`](https://valkey.io/commands/scan/), gets each key's type with [`TYPE`](https://valkey.io/commands/type/) and its remaining TTL with [`PTTL`](https://valkey.io/commands/pttl/), reads the value with the read command for that type, and writes it to Valkey.
 Nothing in that exchange depends on the snapshot format.
 
 In the lab I ran, a source server that writes format version 12 failed both the snapshot and the replication checks against Valkey 9.2.1 with default settings, and a logical copy still moved its keys.
 
-| Source | Snapshot format | Replication | Snapshot copy | Logical copy |
-|---|---|---|---|---|
-| v12 source | `REDIS0012` | fail: `Can't handle RDB format version 12` | fail: `Can't handle RDB format version 12` | pass: 212 keys copied, 0 skipped, 212 on Valkey, 0 problems |
-| v17 source | `REDIS0017` | fail: `Can't handle RDB format version 17` | fail: `Can't handle RDB format version 17` | pass: 212 keys copied, 0 skipped, 212 on Valkey, 0 problems |
+| Source | Replication | Snapshot copy | Logical copy |
+|---|---|---|---|
+| v12 source | fail: `Can't handle RDB format version 12` | fail: `Can't handle RDB format version 12` | pass: 212 keys copied, 0 skipped, 212 on Valkey, 0 problems |
+| v17 source | fail: `Can't handle RDB format version 17` | fail: `Can't handle RDB format version 17` | pass: 212 keys copied, 0 skipped, 212 on Valkey, 0 problems |
 
 [`MIGRATE`](https://valkey.io/commands/migrate/) failed for both with `ERR DUMP payload version or checksum are wrong`.
 
