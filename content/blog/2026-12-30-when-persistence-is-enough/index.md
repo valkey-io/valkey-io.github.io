@@ -1,9 +1,9 @@
 +++
 title = "When persistence is enough in Valkey"
 description = "By default, Valkey acknowledges a write as soon as it is in memory. Learn which failures each persistence and replication setting protects you from, and how to pick the combination your workload needs."
-date = 2027-01-15
+date = 2026-12-30
 authors = ["dragosandriciuc"]
-draft = false
+draft = true
 
 [taxonomies]
 blog_type = ["How-to"]
@@ -13,9 +13,10 @@ featured = false
 featured_image = "/assets/media/featured/random-04.webp"
 +++
 
-Imagine you run Valkey for a video game company.
-One player decides to buy a sword, the game server gets an OK from Valkey, and a second later the Valkey server crashes.
-Is the sword still in the player's inventory?
+A player buys a sword.
+The game server receives an `OK` from Valkey.
+One second later, Valkey crashes.
+When the player logs back in, is the sword still there?
 
 The answer to this question depends on which persistence and replication settings you run.
 Each setting you make in Valkey covers a different failure, and no single setting covers them all.
@@ -221,11 +222,11 @@ If that is not acceptable for the inventory, you can use `always` to close that 
 
 So far, everything happened on one machine.
 Suppose the game grows, and every primary gets a replica, a copy of its data on another server.
-A player buys a ring, the game server gets an OK, and a moment later the primary dies and a replica takes over.
-Is the ring still in the player's inventory?
+A player buys a sword, the game server gets an OK, and a moment later the primary dies and a replica takes over.
+Is the sword still in the player's inventory?
 
 Not always, because the primary replies without waiting for its replicas, and sends them the write afterwards.
-If the primary dies before the replica receives the write, then once the replica takes over, the ring is gone, no matter what persistence settings were on the primary.
+If the primary dies before the replica receives the write, then once the replica takes over, the sword is gone, no matter what persistence settings were on the primary.
 Three settings help with this, all described in the [replication documentation](https://valkey.io/topics/replication/):
 
 | Setting | What it does | Its limit |
@@ -237,8 +238,8 @@ Three settings help with this, all described in the [replication documentation](
 `WAIT` and `WAITAOF` only count writes made on the same connection, so send them right after the write, from the same client.
 
 A test with the configuration of this [six-node cluster setup](https://github.com/edithturn/valkey-setups/tree/main/valkey-cluster-docker-compose), running Valkey 9.2.0, shows the problem.
-With the replica cut off, the primary acknowledged the ring and `WAIT` returned `0`.
-Killing the primary then promoted a replica that did not have the ring.
+With the replica cut off, the primary acknowledged the sword and `WAIT` returned `0`.
+Killing the primary then promoted a replica that did not have the sword.
 With `min-replicas-to-write 1`, the primary rejected the same write with `NOREPLICAS Not enough good replicas to write.` instead.
 
 ## So do you need persistence?
