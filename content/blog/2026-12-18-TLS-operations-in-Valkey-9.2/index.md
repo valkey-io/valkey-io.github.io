@@ -1,6 +1,6 @@
 +++
 title = "Managing TLS certificates in Valkey 9.2"
-date = 2026-12-17
+date = 2026-12-18
 description = "A renewed certificate on disk doesn't help if the server never loads it. Valkey 9.2 can reload certificates automatically, report their expiry, authenticate clients by SAN URI, and serve a second certificate."
 authors = ["dragosandriciuc","pkhartsk","yang-z-o"]
 draft = true
@@ -78,6 +78,8 @@ tls_server_cert_serial:2607B712AE469CB254B0EB83076647758C5B92DE
 Valkey checks certificate files using SHA-256 fingerprints, so a certificate file triggers a reload only when its contents change.
 Key files on the other hand are checked using their index node (inode) and modification time.
 
+In Valkey 9.2, only the first certificate in each file is fingerprinted, so renewing an intermediate in `tls-cert-file` or appending a root to `tls-ca-cert-file` doesn't trigger a reload until [valkey-io/valkey#4998](https://github.com/valkey-io/valkey/pull/4998) ships in a release.
+
 If you replace both the certificate and the key, make sure you deploy them at the same time.
 If Valkey checks the files after you replace one of them but before you replace the other, the reload fails with a key mismatch error, and Valkey keeps the current certificate until a later check finds a matching pair.
 If the new certificate has already expired, Valkey still loads it, and clients then fail certificate verification.
@@ -111,7 +113,7 @@ Where:
 A value of `0` means that either the certificate isn't configured yet or that it has already expired.
 The matching `_serial` field tells them apart: `none` means nothing is configured.
 
-Knowing the above fields, you can now feed `tls_server_cert_expires_in_seconds` into your monitoring and set up an alert when it drops below the time your renewal process needs.
+Feed `tls_server_cert_expires_in_seconds` into your monitoring and set up an alert when it drops below the time your renewal process needs.
 You can also apply the same monitoring to `tls_ca_cert_expires_in_seconds` to track the CA certificate expiration.
 
 ## Authenticating clients by certificate
@@ -157,14 +159,14 @@ OK
 (error) NOPERM No permissions to access a key
 ```
 
-The user's ACL rules apply as usual.
 When a certificate carries several URIs, Valkey checks them in the order they appear and uses the first one that matches an enabled user.
 
 Valkey first validates the client certificate against its trusted CA, and then uses the SAN URI to find the matching ACL user.
 
 However, if no URI in the certificate matches an enabled user, then the handshake still succeeds and the connection becomes the `default` user.
 Valkey counts these in `acl_access_denied_tls_cert` under `INFO stats`, so monitor that counter to catch clients whose certificates match no user.
-You can disable the `default` user by using the `ACL SETUSER default off` command, to make sure that an unmatched certificate gets no access.
+A certificate with no URI at all also connects as `default`, but doesn't change the counter.
+After you create a user with administrative access, you can disable the `default` user with `ACL SETUSER default off`, so that an unmatched certificate gets no access.
 The same client then gets a `NOAUTH Authentication required` error.
 This also applies to clients that don't present certificates.
 
