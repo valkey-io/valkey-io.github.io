@@ -1,7 +1,7 @@
 +++
 title = "Before you migrate to Valkey: does your data need to move?"
 date = 2027-01-15
-description = "Switching to Valkey doesn't mean your data has to come with you. Find out whether it needs to move, and what leaving it behind costs for you."
+description = "Switching to Valkey doesn't mean your data has to come with you. Find out whether it needs to move, and what moving it costs you."
 authors = ["dragosandriciuc"]
 draft = true
  
@@ -20,8 +20,8 @@ And can Valkey understand the server it's coming from?
 This post walks through both, using a source server Valkey 9.2 can talk to but can't read by default: its snapshots and replication both failed in my tests, and a key-by-key copy still moved every key in my test set.
 The first question is the one in the title, and the answer can save you the rest of the work.
 
-My tests in this post ran in a small lab with standalone servers.
-It used 212 test keys for the checks, one run per check, and a stress run with <N> keys for [What talking costs](#what-talking-costs).
+My tests in this post ran on my laptop, in a small lab with standalone servers in containers.
+It used 212 test keys for the checks, one run per check, and a stress run with 1,360,005 keys for [What talking costs](#what-talking-costs).
 Real applications mix data types and traffic on the same server, so treat this post as a way to work through the decision, not a verdict on your setup.
 
 ## Decide whether your data has to move
@@ -53,8 +53,8 @@ The vocabulary and the alphabet are where they differ.
 ### Grammar: can the servers talk?
 
 Valkey speaks RESP (REdis Serialization Protocol), and so does every source server this post covers.
-If the two servers can talk the same language this means you can copy the data key by key, whatever format the source writes to disk.
-This is called a logical copy. <!--to link to logical copy in docs-->
+If the two servers can talk the same language, this means you can copy the data key by key, whatever format the source writes to disk.
+This is called a [logical copy](https://valkey.io/topics/migration-standalone/#logical-copy).
 It asks the source for its keys with [`SCAN`](https://valkey.io/commands/scan/), gets each key's type with [`TYPE`](https://valkey.io/commands/type/) and its remaining TTL with [`PTTL`](https://valkey.io/commands/pttl/), reads the value with the read command for that type, and writes it to Valkey.
 
 In the lab I ran, a source server that writes format version 12 failed both the snapshot and the replication checks against Valkey 9.2 with default settings, and a logical copy still moved its keys.
@@ -78,7 +78,7 @@ valkey-cli -h <source-host> -p <source-port> PTTL <key>
 Talking moves the values, but not everything about them.
 Streams arrive with their entries but without their consumer groups.
 On both sources, the group, its pending entry and its last-delivered ID were missing on Valkey, and the copy still reported the stream as copied.
-Recreate each group with [`XGROUP CREATE`](https://valkey.io/commands/xgroup-create/), using the last-delivered ID that [`XINFO GROUPS`](https://valkey.io/commands/xinfo-groups/) shows on the source; entries that were pending on the source aren't delivered again.
+Recreate each group with [`XGROUP CREATE`](https://valkey.io/commands/xgroup-create/), using the last-delivered ID that [`XINFO GROUPS`](https://valkey.io/commands/xinfo-groups/) shows on the source.
 
 The [migration guide](https://valkey.io/topics/migration-standalone/#logical-copy) has a copy script you can start from.
 A logical copy moves one key at a time, and the source has to stop taking writes for the whole copy; [What talking costs](#what-talking-costs) shows how long that takes.
@@ -104,7 +104,7 @@ valkey-cli -h <source-host> -p <source-port> INFO commandstats \
     done
 ```
 
-On the v12 source, after my copy tests, the loop printed nothing: Valkey 9.2 knew all 41 commands, subcommands such as `config|get` included.
+On the v12 source, after my copy tests, the loop printed nothing: Valkey 9.2 knew all 39 commands, subcommands such as `config|get` included.
 On the v17 source, where I added a vector set and a JSON document after the copy tests, it printed:
 
 ```text
@@ -147,14 +147,12 @@ If it meets a record it doesn't understand, the whole load fails: Valkey exits i
 
 When relaxed mode fails, the logical copy from [Grammar](#grammar-can-the-servers-talk) still moves the data.
 
-## What talking costs <!--Waiting to add more details, lab stress test underway-->
+## What talking costs
 
 A logical copy stops writes on the source for as long as it runs, so its duration is your downtime.
-In the stress run, copying <N> keys (<size>) from the v17 source to Valkey 9.2 took <time>, about <rate> keys per second, on one laptop.
-
-| Keys | Data size | Copy time | Writes stopped for |
-|---|---|---|---|
-| <N> | <size> | <time> | <time> |
+In my stress runs, copying 1,360,005 keys to Valkey 9.2 took between 12 and 27 minutes on the same laptop, about 850 to 1,900 keys per second, with no keys missing; Valkey used 686 MB afterwards.
+Checking every key on Valkey took another 85 to 198 seconds.
+The source, Valkey and the copy script all ran in containers on one laptop (Intel Core Ultra 7 165U, 32 GB RAM, NVMe SSD, Docker Desktop on Windows 11), so they shared its CPU, memory and disk, and the copy didn't cross a real network.
 
 Your rate will differ with your hardware, network and key sizes, so measure it with a copy of your own data first.
 If the copy takes longer than your application can go without writes, starting Valkey empty for the data that allows it, or replicating where Valkey can read the source, costs you less.
@@ -172,7 +170,7 @@ Before you write the report, make sure you run these checks against your own sou
 | What step 3 showed | Method | Writes during the move | Downtime |
 |---|---|---|---|
 | Valkey replicates from the source, by default or in relaxed mode | Replication, then switch | Keep running until the switch | Seconds |
-| Valkey can't read the source's snapshot | Logical copy | Stopped for the whole copy | <!-- TODO: stress run result --> |
+| Valkey can't read the source's snapshot | Logical copy | Stopped for the whole copy | 12 to 27 min for 1.36M keys in my lab |
 
 The [migration guide](https://valkey.io/topics/migration/) has the step-by-step for each method, including the checks in step 3.
 Moving from a server this post doesn't cover? Share what your checks showed in the [GitHub discussions](https://github.com/orgs/valkey-io/discussions), so others moving from the same server can find it.
