@@ -20,9 +20,9 @@ It also exports the memory, keyspace and CPU metrics behind its charts over Open
 
 ## What you need
 
-- For the MCP server, Valkey Admin in Web mode, for example the Docker image. The desktop app and Kubernetes mode do not run it in this release.
+- For the MCP server, Valkey Admin in Web mode, for example the Docker image. The desktop app does not run it, and a Kubernetes deployment can run it from Valkey Admin 1.5.
 - For hot keys, Valkey 8.0 or later in cluster mode, with `cluster-slot-stats-enabled yes` and an LFU `maxmemory-policy` such as `allkeys-lfu`. An LFU policy also changes which keys Valkey evicts when memory is full. Server info and big keys work without these settings.
-- About 150 MB of RAM on the Valkey Admin host for each primary while a tool call runs, because the call starts metrics collectors.
+- About 150 MB of RAM on the Valkey Admin host for each metrics collector, and more for a large cluster. From 1.5, one collector covers a whole cluster and runs all the time.
 - For OpenTelemetry export, an OpenTelemetry Collector that Valkey Admin can reach over the OpenTelemetry protocol (OTLP) on HTTP.
 
 Tool results, key names included, go to your AI assistant and its model provider.
@@ -43,7 +43,7 @@ It answered that the largest key is `leaderboard:alltime`, a sorted set of about
 The MCP server has three tools in Valkey Admin 1.4.
 
 - `get_server_info` returns the `INFO` and memory data behind the dashboard, for the node that Valkey Admin connected to.
-- `get_big_keys` returns the largest keys with their type, size, TTL and node. It samples up to 10,000 keys on every primary by default, and that adds load while the scan runs.
+- `get_big_keys` returns the largest keys with their type, size, TTL and node. From 1.5, it reads the latest scan that the metrics collector stored, and the collector scans all keys every 10 minutes by default, sending about three commands for each key.
 - `get_hot_keys` returns the most frequently accessed keys across a cluster.
 
 To learn how Valkey Admin finds these keys, see our earlier posts on [big keys](/blog/finding-big-keys-in-a-running-valkey-cluster/) and [hot keys](/blog/introducing-valkey-admin-1-0-visual-cluster-management-for-valkey/#finding-hot-keys-without-slowing-down-your-cluster).
@@ -82,6 +82,8 @@ For client, throughput and replication metrics, add the exporters from [Monitori
 ## Turning them on
 
 The MCP server and OpenTelemetry export are both off by default, and in a Docker deployment you turn each one on with environment variables on the Valkey Admin server container.
+From 1.5, Valkey Admin starts its metrics collectors from a [collector file](https://valkey-admin.valkey.io/configuration/collectors/), so you also write that file, with one entry for each cluster or standalone node, and create a separate collector account on every node.
+Those metrics collectors export the OpenTelemetry metrics, and four of the MCP tools (server info, big keys, hot keys and command logs) read from them.
 
 For the MCP server, set `VALKEY_ADMIN_MCP_ENABLED=true` and follow the [MCP page in the Valkey Admin docs](https://valkey-admin.valkey.io/features/mcp/), which also lists each tool's parameters.
 The MCP server takes no commands from the assistant, and it connects as a dedicated Valkey user that you create, so Valkey's ACL decides what it can read.
