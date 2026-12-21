@@ -2,7 +2,7 @@
 title = "Recovery headroom under sustained writes in Valkey"
 date = 2026-10-31
 description = "A cluster can serve writes while losing the capacity needed to recover. Use replication, migration, memory, and failover checks to find that limit."
-authors = ["Aditi566", "shuvajyotikar13"]
+authors = ["aditigupta", "shuvajyotikar"]
 
 [taxonomies]
 blog_type = ["Technical Deep Dive"]
@@ -10,8 +10,6 @@ blog_type = ["Technical Deep Dive"]
 [extra]
 featured = false
 +++
-
-# Recovery Headroom Under Sustained Writes: What Replication, Resharding, and Failover Reveal in Valkey
 
 ## An incident-style investigation of when a healthy cluster becomes harder to recover
 
@@ -23,7 +21,7 @@ Peak-throughput tests ask how fast a cluster can run while healthy. The more use
 
 > **How much workload can a Valkey cluster sustain while it is serving, replicating, migrating, and recovering?**
 
-We call the difference between those limits **recovery headroom**. To study it, we built the open-source [Valkey Resilience Lab](https://github.com/shuvajyotikar13/valkey-resilience-lab): hold offered load steady, inject one operational event, verify which mechanism actually occurred, and measure when application behavior and redundancy become stable again.
+We call the difference between those limits **recovery headroom**. To study it, we built the open source [Valkey Resilience Lab](https://github.com/shuvajyotikar13/valkey-resilience-lab): hold offered load steady, inject one operational event, verify which mechanism actually occurred, and measure when application behavior and redundancy become stable again.
 
 ## Incident frame: a green dashboard and a shrinking escape route
 
@@ -79,7 +77,7 @@ The single-client traces did not establish a defensible jitter advantage. All wo
 
 `used_memory < maxmemory` does not prove that recovery work will fit. Dataset memory, allocator overhead, RSS, client and replication buffers, and fork copy-on-write describe different scopes.
 
-During [`BGSAVE`](https://valkey.io/topics/persistence/), throughput remained near 150,000 operations per second while the terminal RDB COW value reached approximately 20 MiB. The run did not cause an out-of-memory event; it demonstrated that physical recovery cost rose while logical dataset memory stayed stable.
+During [`BGSAVE`](https://valkey.io/topics/persistence/), throughput remained near 150,000 operations per second while the `INFO persistence` field `rdb_last_cow_size` reached approximately 20 MiB. The run did not cause an out-of-memory event; it demonstrated that physical recovery cost rose while logical dataset memory stayed stable.
 
 A practical admission rule is:
 
