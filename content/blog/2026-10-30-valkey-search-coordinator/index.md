@@ -1,7 +1,7 @@
 +++
 title = "Using valkey-search in a Cluster Deployment"
-date = 2026-10-30
-description = "valkey-search by default indexes only the keys on the node it runs on. This blog details how the Coordinator keeps indexes in sync and let valkey-search working in a cluster setup."
+date = 2027-01-08
+description = "valkey-search by default indexes only the keys on the node it runs on. This blog details how the Coordinator keeps indexes in sync and lets valkey-search working in a cluster setup."
 authors = ["hieun"]
 
 [taxonomies]
@@ -12,7 +12,7 @@ featured = true
 featured_image = "/blog/valkey-search-coordinator/images/hero.png"
 +++
 
-[valkey-search](https://github.com/valkey-io/valkey-search) brings powerful full-text and vector search capabilities to Valkey databases,but running it in a cluster deployment has challenges such as how to synchronize index definitions and searching for data when each node only holds a portion of the whole dataset.
+[valkey-search](https://github.com/valkey-io/valkey-search) brings powerful full-text and vector search capabilities to Valkey databases, but running it in a cluster deployment has challenges such as how to synchronize index definitions and searching for data when each node only holds a portion of the whole dataset.
 In this blog post, we will analyze the role of the Coordinator service to help you seamlessly integrate valkey-search into your cluster infrastructure.
 
 ## How does valkey-search work
@@ -160,6 +160,13 @@ Now, when creating an index, it will be automatically propagated to other nodes 
 # Create the index on node 1
 docker exec vk1 valkey-cli -c FT.CREATE index SCHEMA color TAG city TAG
 OK
+# Create some sample keys
+docker exec vk1 valkey-cli -c HSET key1 color "green, blue" city "San Jose"
+2
+docker exec vk1 valkey-cli -c HSET key3 color green city "New York, Barcelona, Kiev"
+2
+docker exec vk1 valkey-cli -c HSET key5 color "beige,green" city " Cairo, Tel Aviv"
+2
 
 # List indexes on each node
 for i in {1..3}; do
@@ -289,7 +296,7 @@ top_level_version: 1
 top_level_min_version: 65536
 ```
 
-### What data is being sent when querying
+### What data is being sent between Valkey nodes when a query is running
 
 Similarly, when running `FT.SEARCH`, the Coordinator will send protobuf messages to other nodes containing the query parameters so that each node can perform searches on its own shard of the index. These partial results are then merged and returned to the client.
 
