@@ -1,14 +1,10 @@
 // Cards: white cards on a light canvas, the design /community/ introduced.
-// The homepage, /blog/ and blog posts are built from it. The canvas
-// (.community-home-canvas), section head and label
-// (.community-home-section-head, .community-home-kicker), and the logo strip
-// are /community/'s, in _community.scss.
-//
-// Imported before _community.scss, which takes the card surface from here.
-// Both take their colours from the card palette in _colors.scss.
+// The homepage, /blog/ and blog posts use it, with the canvas, section head,
+// label and logo strip from _community.scss, which is imported after this file
+// because it takes the card surface from here.
 
-// The white card: /community/'s Connect card and every card below. The
-// border also draws the edge in forced-colors mode, which drops the shadow.
+// The white card, whose border draws the edge in forced-colors mode, which
+// drops the shadow.
 @mixin card {
   border: 1px solid $community-card-border;
   background: #fff;
@@ -18,8 +14,8 @@
 
 // A card's section label: sentence case in #4a5ad8, the hero button blue,
 // which is 5.6:1 on white where /community/'s #5b6fff kicker is 4.1:1.
-// 2.4rem keeps it above the homepage cards' titles, the largest of which is
-// 1.8rem. Balanced wrapping avoids leaving "releases" alone on a line.
+// 2.4rem keeps it larger than the homepage card titles, and balanced wrapping
+// avoids leaving one word alone on a line.
 @mixin card-label {
   color: $community-label-blue;
   font-size: 2.4rem;
@@ -31,11 +27,8 @@
 
 // Homepage (templates/index.html) -------------------------------------------
 
-// Every block below the hero is a card on .community-home-canvas. Two columns
-// from 900px: the release cards stack beside the blog card, then Learn more
-// and the logo strip run full width. The 1fr row takes any height the blog
-// card has over the two release cards, and the past releases card sits at the
-// top of it, so both release cards keep their natural height.
+// The 1fr row takes the blog card's extra height and the past releases card
+// sits at its top, so both release cards keep their natural height.
 .homepage-grid {
   display: grid;
   gap: 2rem;
@@ -77,8 +70,8 @@
   .community-home-kicker {
     @include card-label;
 
-    // The release card's label is a heading around a link; it looks like
-    // the "Valkey participants" link label.
+    // The release card's label is a link, styled like the "Valkey
+    // participants" link label.
     a {
       color: inherit;
 
@@ -93,9 +86,8 @@
     font-size: 1.4rem;
   }
 
-  // Baseline-aligned: the label is the tallest item, so it sits at the top
-  // of the head and lines up with the labels in the other cards, and the
-  // link shares its baseline.
+  // The label is the tallest item, so baseline alignment keeps it at the top
+  // of the head, level with the other cards' labels.
   .community-home-section-head {
     align-items: baseline;
 
@@ -105,8 +97,7 @@
   }
 }
 
-// One row per post, split by the logo strip's hairline. The title takes the
-// same ink as the latest release and Learn more titles.
+// One row per post.
 .homepage-blog-card {
   display: block;
   padding: 1.4rem 0;
@@ -151,10 +142,8 @@
   -webkit-box-orient: vertical;
 }
 
-// The kicker is the markdown heading in content/_index.md. It takes the
-// label style by position, so the content needs no class. Flex keeps the
-// inline-block kicker off the parent's line box, which would push it below
-// the kickers in the other cards.
+// The kicker is the markdown heading from content/_index.md, styled by
+// position, and flex keeps it level with the other cards' kickers.
 .homepage-learn-intro {
   display: flex;
   flex-direction: column;
@@ -212,8 +201,8 @@
     font-size: 1.8rem;
     font-weight: 700;
 
-    // Same chevron as .link-readmore. inline-block keeps the hover underline
-    // off it.
+    // Same chevron as .link-readmore, inline-block so the hover underline
+    // skips it.
     &::after {
       content: '\203A';
       display: inline-block;

@@ -323,7 +323,8 @@ p {
       }
     }
 
-    // Desktop only: below 1024px the submenu is always listed under its link.
+    // The chevron is desktop only, since below 1024px the submenu is always
+    // listed under its link.
     @include respond-min(1024px) {
       &::after {
         content: '';
@@ -1637,7 +1638,7 @@ html.banner-hidden .banner {
 .hero-section {
   position: relative;
   background-size: cover;
-  // Only the photo layer moves; the gradients fill the box either way.
+  // Only the photo layer moves, since the gradients fill the box either way.
   background-position: center, center, 65% center;
   background-color: #30186e;
   // The radial layer dims the photo behind the headline without hiding it.
