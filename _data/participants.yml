@@ -280,3 +280,13 @@
     Broadcom Inc. is a technology leader that designs, develops, and supplies semiconductors and infrastructure software for global organizations' complex, mission-critical needs. Broadcom combines long-term R&D investment with superb execution to deliver the best technology, at scale. Broadcom is a Delaware corporation headquartered in Palo Alto, CA. For more information, visit [www.broadcom.com](http://www.broadcom.com/).
   offering: >
     TrueSource by Broadcom offers an enterprise-ready, curated Valkey distribution backed by 24x7 expert support and self-service provisioning. Broadcom ensures your Valkey deployment remains hardened, fully supported, and continuously security-patched across both traditional infrastructure and modern container environments. [Learn more](https://www.broadcom.com/products/software/truesource).
+
+- name: AceMQ
+  link: https://acemq.com
+  image:
+    path: https://acemq.com/home26/logo-on-light.svg
+    alt: AceMQ logo
+  company: >
+    AceMQ provides support, consulting and managed services for open-source messaging, caching and database systems.
+  offering: >
+    [24/7 support for Valkey](https://acemq.com/valkey/support/) on self-managed servers, Kubernetes, Amazon ElastiCache and Google Memorystore, including upgrades and migration from Redis.
