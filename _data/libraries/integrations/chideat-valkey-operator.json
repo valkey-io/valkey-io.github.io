@@ -1,0 +1,12 @@
+{
+  "name": "Valkey Operator (chideat)",
+  "language": "Go",
+  "license": "Apache-2.0",
+  "description": "Kubernetes operator for Valkey supporting Cluster (online slot rebalancing), Sentinel failover, and replica topologies with ACLs, cert-manager TLS, and rolling upgrades.",
+  "repository": "https://github.com/chideat/valkey-operator",
+  "documentation": "https://chideat.github.io/valkey-operator/",
+  "installCommand": "helm install valkey-operator oci://ghcr.io/chideat/charts/valkey-operator --namespace valkey-system --create-namespace",
+  "tags": [
+    "Deploy & operate"
+  ]
+}

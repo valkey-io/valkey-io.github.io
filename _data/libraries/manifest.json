@@ -22,6 +22,7 @@
     "integrations/valkey-admin.json",
     "integrations/valkey-cli.json",
     "integrations/valkey-operator.json",
+    "integrations/chideat-valkey-operator.json",
     "integrations/valkey-helm.json",
     "integrations/valkey-container.json",
     "integrations/spring-data-valkey.json",
